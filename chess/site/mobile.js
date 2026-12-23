@@ -1,48 +1,66 @@
-// Phone layout: top bar and bottom toolbar. They drive the existing buttons. Load last.
+// Phone layout: top bar, bottom bar and a "more" sheet. They drive the existing buttons. Load last.
 (() => {
   const $ = id => document.getElementById(id);
   const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const top = document.createElement('header'), bar = document.createElement('nav');
-  top.id = 'm-top'; bar.id = 'm-bar';
-  top.innerHTML = `<button id="m-back" aria-label="Back">${icon('M15 5l-7 7 7 7')}</button><b id="m-title"></b>
-    <button id="m-set" aria-label="Settings">${icon('M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6')}</button>`;
-  bar.innerHTML = `<button id="m-menu">${icon('M4 6h16M4 12h16M4 18h16')}<small>Menu</small></button>
-    <button id="m-resign">${icon('M5 21V4h13l-3 4.5 3 4.5H5')}<small>Resign</small></button>
-    <button id="m-draw"><span>½</span><small>Draw</small></button>
-    <button id="m-undo">${icon('M9 7L4 12l5 5M4 12h10a6 6 0 016 6')}<small>Undo</small></button>
-    <button id="m-new">${icon('M12 5v14M5 12h14')}<small>New</small></button>`;
-  document.body.append(top, bar);
+  const top = document.createElement('header'), bar = document.createElement('nav'), sheet = document.createElement('div');
+  top.id = 'm-top'; bar.id = 'm-bar'; sheet.id = 'm-sheet'; sheet.hidden = true;
+  top.innerHTML = `<button id="m-exit" aria-label="Exit">${icon('M14 4H5v16h9M10 12h11M17 8l4 4-4 4')}</button><b id="m-title"></b>
+    <button id="m-more" aria-label="More">${icon('M5 12h.01M12 12h.01M19 12h.01')}</button>`;
+  bar.innerHTML = `<button id="m-menu" aria-label="Menu">${icon('M4 6h16M4 12h16M4 18h16')}</button>
+    <div class="m-pill" id="m-acts"><button id="m-resign" aria-label="Resign">${icon('M5 21V4h13l-3 4.5 3 4.5H5')}</button>
+      <button id="m-draw" aria-label="Offer draw">½</button></div>
+    <div class="m-pill"><button id="m-prev" aria-label="Previous move">${icon('M15 5l-7 7 7 7')}</button>
+      <button id="m-next" aria-label="Next move">${icon('M9 5l7 7-7 7')}</button></div>`;
+  sheet.innerHTML = `<button data-do="m-menu">Menu</button><button data-do="new">New game</button><button data-do="undo">Undo move</button>
+    <button data-do="nv-set">Settings</button><button data-do="nv-pgn">Export PGN</button>
+    <small>Engine: <a href="https://stockfishchess.org">Stockfish 18</a> via Stockfish.js, GPLv3</small>`;
+  document.body.append(top, bar, sheet);
 
-  const side = $('side');
-  const tap = (id, run) => $(id).addEventListener('click', e => { e.stopPropagation(); run(); });
+  const side = $('side'), arrows = $('nav').querySelectorAll('button');
+  const tap = (id, run) => $(id).addEventListener('click', e => { e.stopPropagation(); run(e); });
   tap('m-menu', () => side.classList.add('open'));
-  tap('m-set', () => $('nv-set').click());
-  tap('m-resign', () => $('resign').click());
+  tap('m-more', () => sheet.hidden = !sheet.hidden);
   tap('m-draw', () => $('draw').click());
-  tap('m-undo', () => $('undo').click());
-  // A game in progress needs a second tap.
+  tap('m-prev', () => arrows[1].click());
+  tap('m-next', () => arrows[2].click());
+  tap('m-resign', () => $('resign').click());
+  new MutationObserver(() => $('m-resign').innerHTML = $('resign').textContent === 'Resign'
+    ? icon('M5 21V4h13l-3 4.5 3 4.5H5') : 'Sure?').observe($('resign'), { childList: true });
+
+  // Exit goes back to the setup page. Leaving a live online game needs a second tap.
   let armed;
-  const label = () => $('m-new').querySelector('small');
-  const disarm = () => { clearTimeout(armed); armed = null; label().textContent = 'New'; };
-  tap('m-new', () => {
-    if (U.length && !over && !armed) { label().textContent = 'Confirm?'; armed = setTimeout(disarm, 3000); return; }
-    disarm(); $('new').click();
+  tap('m-exit', () => {
+    if (setup) return window.closeLobby();
+    if (net) {
+      if (net.ready() && !over && !armed) {
+        note('Tap exit again to leave. You have 15s to return.');
+        armed = setTimeout(() => armed = null, 3000);
+        return;
+      }
+      clearTimeout(armed); armed = null;
+      leaveOnline(); skipCine(); init();
+      location.hash = 'online';
+    } else location.hash = 'bots';
   });
-  tap('m-back', () => {
-    if (setup) window.closeLobby();
-    else if (net) location.hash = 'online';
-    else if (bot) location.hash = 'bots';
-    else side.classList.add('open');
+  sheet.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = e.target.dataset.do;
+    if (!id) return;
+    sheet.hidden = true;
+    const target = $(id);
+    target?.click();
   });
-  // Tapping outside the menu closes it.
-  document.addEventListener('click', e => { if (!side.contains(e.target)) side.classList.remove('open'); });
+  // Tapping elsewhere closes the menu and the sheet.
+  document.addEventListener('click', e => {
+    sheet.hidden = true;
+    if (!side.contains(e.target)) side.classList.remove('open');
+  });
 
   const sync = () => {
     $('m-title').textContent = setup ? (location.hash === '#online' ? 'Play online' : 'Play bots')
-      : net ? 'Online game' : bot ? 'Play against computer' : 'Play a friend';
+      : net ? 'Online · Unlimited' : bot ? 'Computer · Unlimited' : 'Friend · Unlimited';
+    $('m-exit').style.visibility = setup && !U.length ? 'hidden' : '';
   };
-  new MutationObserver(() => $('m-resign').querySelector('small').textContent = $('resign').textContent)
-    .observe($('resign'), { childList: true });
   const base = render;
   render = function () { base(); sync(); };
   sync();
