@@ -282,3 +282,30 @@ input[type=range]::-moz-range-track{background:transparent}
 
 /* online: Black sees the board from their side */
 #board.flip,#board.flip .pc,#board.flip .co,#wrap:has(.flip) #arrows{rotate:180deg}
+
+/* player cards */
+#players{display:flex;flex-direction:column;justify-content:space-between;width:170px;height:var(--bs)}
+.pl{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(225,255,200,.28);border-radius:14px;
+  background:linear-gradient(135deg,rgba(220,255,200,.16),rgba(5,15,5,.55));
+  -webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);
+  box-shadow:inset 1px 1px 1px rgba(255,255,255,.3),0 8px 24px rgba(0,0,0,.4)}
+.pl>span:last-child{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.pl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .pl small{font-style:normal;font-size:.85rem;opacity:.7;text-align:left}
+#main .pl small::before{content:none}
+.pa{width:42px;height:42px;flex:none;border-radius:10px;border:1px solid var(--bd);background:rgba(0,0,0,.35) url(img/ui/knight.png) center/70% no-repeat}
+.pl.bot .pa{background-image:url(img/ui/crown.png)}
+@media (min-width:1100px){
+  :root:root:root{--bs:max(420px,min(calc(100vh - 96px),calc(100vw - 761px)))}
+}
+@media (max-width:1099px){
+  #players{display:contents}
+  .pl{width:var(--bs);box-sizing:border-box}
+  .pl.top{order:-1}
+  .pl.bot{order:1}
+  #panel{order:2}
+}
+
+/* flat player cards: no glass, no outlines */
+.pl{background:rgba(14,22,14,.85);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pa{border:0}
