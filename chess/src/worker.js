@@ -13,6 +13,9 @@ function isLegal(moves, uci) {
   return legal(pos, fr, fc).some(m => m[0] === tr && m[1] === tc);
 }
 
+const TIMES = [0, 60, 300, 600]; // seconds; 0 = no clock
+const timeControl = url => TIMES.find(t => t === Number(url.searchParams.get('tc'))) || 0;
+
 export class Room extends DurableObject {
   // Random pairing: one shared instance holds whoever is waiting.
   match() {
@@ -36,6 +39,10 @@ export class Room extends DurableObject {
     if (i < 0 && seats.length < 2) {
       i = seats.push(token) - 1;
       await this.ctx.storage.put('seats', seats);
+      if (i === 0) { // the creator picks the time control
+        const tc = timeControl(new URL(request.url));
+        await this.ctx.storage.put('clock', { tc, w: tc * 1000, b: tc * 1000, since: null });
+      }
     }
     if (i < 0) {
       server.accept();
@@ -47,7 +54,7 @@ export class Room extends DurableObject {
       this.ctx.acceptWebSocket(server, [color]);
       const moves = (await this.ctx.storage.get('moves')) || [];
       const end = await this.ctx.storage.get('end'), offer = await this.ctx.storage.get('offer');
-      server.send(JSON.stringify({ t: 'state', color, moves, end, offer }));
+      server.send(JSON.stringify({ t: 'state', color, moves, end, offer, clock: await this.clock() }));
       const away = (await this.ctx.storage.get('away')) || {};
       delete away[color];
       await this.ctx.storage.put('away', away);
@@ -64,12 +71,20 @@ export class Room extends DurableObject {
     const color = this.ctx.getTags(ws)[0];
     if (color === 'q') return;
     const moves = (await this.ctx.storage.get('moves')) || [];
-    const end = await this.ctx.storage.get('end');
+    let end = await this.ctx.storage.get('end');
+    if (!end && (await this.flagged())) return this.finish(await this.flagged());
     if (msg.resign || msg.draw) return this.offer(ws, color, msg, moves, end);
     const uci = msg.uci;
     if (end || 'wb'[moves.length % 2] !== color || !isLegal(moves, uci)) {
       ws.send(JSON.stringify({ t: 'state', color, moves })); // resync
       return;
+    }
+    // Clocks start once White has made the first move.
+    const c = await this.ctx.storage.get('clock');
+    if (c?.tc) {
+      if (c.since) c[color] -= Date.now() - c.since;
+      c.since = Date.now();
+      await this.ctx.storage.put('clock', c);
     }
     moves.push(uci);
     await this.ctx.storage.put('moves', moves);
@@ -77,10 +92,12 @@ export class Room extends DurableObject {
     const list = [startPos()];
     for (const u of moves) list.push(mv(list.at(-1), 8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase()));
     const over = ending(list);
-    if (over) await this.ctx.storage.put('end', over);
     for (const other of this.ctx.getWebSockets()) {
       if (other !== ws) other.send(JSON.stringify({ t: 'move', uci }));
     }
+    if (over) return this.finish(over);
+    await this.schedule((await this.ctx.storage.get('away')) || {});
+    this.broadcast({ t: 'clock', clock: await this.clock() });
   }
 
   // Resignations and draw offers.
@@ -99,10 +116,7 @@ export class Room extends DurableObject {
       await this.ctx.storage.delete('offer');
       for (const s of others) s.send(JSON.stringify({ t: 'declined' }));
     }
-    if (result) {
-      await this.ctx.storage.put('end', result);
-      for (const s of this.ctx.getWebSockets()) s.send(JSON.stringify({ t: 'end', end: result }));
-    }
+    if (result) await this.finish(result);
   }
 
   webSocketClose(ws) { return this.left(ws); }
@@ -122,20 +136,52 @@ export class Room extends DurableObject {
     await this.presence(ws);
   }
 
+  broadcast(msg) {
+    for (const s of this.live()) s.send(JSON.stringify(msg));
+  }
+
+  // Time left for both sides right now, and whose clock is running.
+  async clock() {
+    const c = await this.ctx.storage.get('clock');
+    if (!c?.tc) return { tc: 0 };
+    const moves = (await this.ctx.storage.get('moves')) || [];
+    const run = c.since ? 'wb'[moves.length % 2] : null;
+    const left = { w: c.w, b: c.b };
+    if (run) left[run] = Math.max(0, left[run] - (Date.now() - c.since));
+    return { tc: c.tc, ...left, run };
+  }
+
+  async flagged() {
+    const c = await this.clock();
+    return c.run && c[c.run] <= 0 ? { winner: c.run === 'w' ? 'b' : 'w', reason: 'timeout' } : null;
+  }
+
+  async finish(end) {
+    const c = await this.clock();
+    if (c.tc) await this.ctx.storage.put('clock', { tc: c.tc, w: c.w, b: c.b, since: null });
+    await this.ctx.storage.put('end', end);
+    await this.ctx.storage.deleteAlarm();
+    this.broadcast({ t: 'clock', clock: await this.clock() });
+    this.broadcast({ t: 'end', end });
+  }
+
+  // One alarm covers both the 15-second rule and a flag falling.
   async schedule(away) {
     const times = Object.values(away);
-    if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
+    const c = await this.clock();
+    if (c.run) times.push(Date.now() + c[c.run]);
+    if (times.length && !(await this.ctx.storage.get('end'))) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }
 
   async alarm() {
+    if (await this.ctx.storage.get('end')) return;
     const away = (await this.ctx.storage.get('away')) || {};
+    const timeout = await this.flagged();
+    if (timeout) return this.finish(timeout);
     const [first] = Object.entries(away).sort((a, b) => a[1] - b[1]);
-    if (!first || (await this.ctx.storage.get('end'))) return;
-    if (first[1] > Date.now()) return this.schedule(away);
-    const end = { winner: first[0] === 'w' ? 'b' : 'w', reason: 'abandonment' };
-    await this.ctx.storage.put('end', end);
-    for (const s of this.ctx.getWebSockets()) if (s.readyState === 1) s.send(JSON.stringify({ t: 'end', end }));
+    if (first && first[1] <= Date.now()) return this.finish({ winner: first[0] === 'w' ? 'b' : 'w', reason: 'abandonment' });
+    await this.schedule(away);
   }
 
   live(gone) { return this.ctx.getWebSockets().filter(s => s !== gone && s.readyState === 1); }
@@ -156,7 +202,8 @@ export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === '/match') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
-      return env.ROOMS.get(env.ROOMS.idFromName('matchmaking')).fetch(request);
+      const queue = 'matchmaking-' + timeControl(new URL(request.url));
+      return env.ROOMS.get(env.ROOMS.idFromName(queue)).fetch(request);
     }
     const m = new URL(request.url).pathname.match(/^\/ws\/([0-9a-f]{8})$/);
     if (m) {
