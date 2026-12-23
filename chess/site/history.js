@@ -28,6 +28,11 @@
       if (id) remove(id);
       return;
     }
+    const room = net && new URLSearchParams(location.search).get('room');
+    if (room) { // one entry per online game, even after a reconnect
+      id = 'net-' + room;
+      started = list().find(g => g.id === id)?.started || started || Date.now();
+    }
     if (!id) {
       started = Date.now();
       id = started.toString(36) + Math.random().toString(36).slice(2, 7);
@@ -39,7 +44,7 @@
     }
     const game = {
       id, started, updated: Date.now(),
-      mode: bot ? 'cpu' : '2p',
+      mode: net ? 'online' : bot ? 'cpu' : '2p',
       elo: bot ? SF.elo : null,
       cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)
@@ -88,34 +93,12 @@
   }
 
   const label = g => {
-    const who = g.mode === 'cpu' ? 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : '2 players';
+    const who = g.mode === 'cpu' ? 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' : '2 players';
     const res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }[g.result];
     const n = Math.ceil(g.moves.length / 2);
     return '<b>' + res + '</b> · ' + who + '<br><small>' + new Date(g.started).toLocaleString() +
       ' · ' + n + (n === 1 ? ' move' : ' moves') + '</small>';
   };
 
-  function show() {
-    closeSide();
-    openModal('<h2>Game history</h2><div id="ghist"></div>');
-    const box = document.getElementById('ghist'), games = list();
-    if (!games.length) { box.textContent = 'No saved games yet. Make a move and it will show up here.'; return; }
-    for (const g of games) {
-      const row = document.createElement('div'), view = document.createElement('button'), del = document.createElement('button');
-      row.className = 'gh';
-      view.className = 'gh-open'; view.innerHTML = label(g); view.onclick = () => open(g);
-      del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete this game');
-      del.onclick = () => { if (g.id === id) id = null; remove(g.id); show(); };
-      row.append(view, del);
-      box.appendChild(row);
-    }
-  }
-
-  const css = document.createElement('style');
-  css.textContent = '#ghist{max-height:60vh;overflow:auto}.gh{display:flex;gap:6px;margin:6px 0}.gh-open{flex:1;text-align:left}';
-  document.head.appendChild(css);
-  const btn = document.getElementById('nv-hist');
-  btn.classList.remove('soon');
-  btn.querySelector('i')?.remove(); // the "Soon" tag
-  btn.onclick = show;
+  Object.assign(window.GameHistory, { open, label });
 })();

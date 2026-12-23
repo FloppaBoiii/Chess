@@ -1060,7 +1060,7 @@ function applySettings(){
 sfEl('burger').onclick=()=>sfEl('side').classList.toggle('open');
 sfEl('nv-cpu').onclick=()=>setMode(true);
 sfEl('nv-2p').onclick=()=>setMode(false);
-sfEl('nv-new').onclick=()=>{closeSide();leaveOnline();skipCine();init();};
+sfEl('nv-new').onclick=()=>{closeSide();sfEl('new').click();};
 sfEl('nv-pgn').onclick=openPgn;
 sfEl('nv-set').onclick=openSettings;
 sfEl('nv-acct').onclick=()=>{closeSide();openModal('<h2>Account</h2><div class="acct-big"><span class="av">G</span><div><b>Guest</b><br><small>Not signed in</small></div></div><p>Accounts are on the way: save your games, track a rating and play friends online.</p><button disabled>Sign in</button> <button disabled>Create account</button><p class="note">Placeholder: this arrives in a later update.</p>');};
@@ -1181,7 +1181,15 @@ function cinematic(ob,f,t,done){
 }
 document.getElementById('snd').onclick=e=>{sndOn=!sndOn;e.target.textContent='Sound: '+(sndOn?'on':'off');};
 document.getElementById('fx').onclick=e=>{cineOn=!cineOn;e.target.textContent='Effects: '+(cineOn?'on':'off');};
-document.getElementById('new').onclick=()=>{leaveOnline();skipCine();init();next();};
+document.getElementById('new').onclick=()=>{
+  skipCine();
+  if(net){ // online: stay online
+    const tc=net.tc;
+    if(net.random||net.searching)window.findMatch(tc);else{leaveOnline();window.playFriend(tc);}
+    return;
+  }
+  init();next();
+};
 document.getElementById('mode').onclick=()=>{leaveOnline();skipCine();bot=!bot;init();};
 document.getElementById('undo').onclick=()=>{
   if(net)return;

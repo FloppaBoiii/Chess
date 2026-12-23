@@ -11,7 +11,7 @@
       <button id="m-draw" aria-label="Offer draw">½</button></div>
     <div class="m-pill"><button id="m-prev" aria-label="Previous move">${icon('M15 5l-7 7 7 7')}</button>
       <button id="m-next" aria-label="Next move">${icon('M9 5l7 7-7 7')}</button></div>`;
-  sheet.innerHTML = `<button data-do="m-menu">Menu</button><button data-do="new">New game</button><button data-do="undo">Undo move</button>
+  sheet.innerHTML = `<button data-do="back">Back to game</button><button data-do="new">New game</button><button data-do="undo">Undo move</button>
     <button data-do="nv-set">Settings</button><button data-do="nv-pgn">Export PGN</button>
     <small>Engine: <a href="https://stockfishchess.org">Stockfish 18</a> via Stockfish.js, GPLv3</small>`;
   document.body.append(top, bar, sheet);
@@ -27,10 +27,10 @@
   new MutationObserver(() => $('m-resign').innerHTML = $('resign').textContent === 'Resign'
     ? icon('M5 21V4h13l-3 4.5 3 4.5H5') : 'Sure?').observe($('resign'), { childList: true });
 
-  // Exit goes back to the setup page. Leaving a live online game needs a second tap.
+  // Top left: the menu on setup pages, exit during a game. Leaving a live online game needs a second tap.
   let armed;
   tap('m-exit', () => {
-    if (setup) return window.closeLobby();
+    if (setup) return side.classList.add('open');
     if (net) {
       if (net.ready() && !over && !armed) {
         note('Tap exit again to leave. You have 15s to return.');
@@ -47,8 +47,7 @@
     const id = e.target.dataset.do;
     if (!id) return;
     sheet.hidden = true;
-    const target = $(id);
-    target?.click();
+    if (id === 'back') window.closeLobby(); else $(id)?.click();
   });
   // Tapping elsewhere closes the menu and the sheet.
   document.addEventListener('click', e => {
@@ -56,10 +55,15 @@
     if (!side.contains(e.target)) side.classList.remove('open');
   });
 
+  const TITLES = { '#bots': 'Play bots', '#online': 'Play online', '#profile': 'Profile', '#history': 'Game history' };
+  const exitIcon = $('m-exit').innerHTML;
   const sync = () => {
-    $('m-title').textContent = setup ? (location.hash === '#online' ? 'Play online' : 'Play bots')
-      : net ? 'Online · Unlimited' : bot ? 'Computer · Unlimited' : 'Friend · Unlimited';
-    $('m-exit').style.visibility = setup && !U.length ? 'hidden' : '';
+    $('m-title').textContent = setup ? TITLES[location.hash] || ''
+      : net ? 'Online · ' + (net.tc ? net.tc / 60 + ' min' : 'Unlimited') : bot ? 'Computer · Unlimited' : 'Friend · Unlimited';
+    $('m-exit').innerHTML = setup ? icon('M4 6h16M4 12h16M4 18h16') : exitIcon;
+    $('m-exit').setAttribute('aria-label', setup ? 'Menu' : 'Exit');
+    const show = (d, on) => sheet.querySelector(`[data-do="${d}"]`).hidden = !on;
+    show('back', setup && U.length && !over); show('new', !setup); show('undo', !setup && !net);
   };
   const base = render;
   render = function () { base(); sync(); };

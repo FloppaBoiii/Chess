@@ -27,20 +27,20 @@
     card.querySelector('.rs-x').onclick=()=>card.classList.add('closed');
     c.onclick=async()=>{t.select();try{await navigator.clipboard.writeText(t.value);c.textContent='Copied!';}catch(e){c.textContent='Select the link and copy it';}};
   }
-  function findMatch(){
+  function findMatch(tc=0){
     skipCine();leaveOnline();stopBack();
     let ws,done=false;
     const me={
-      color:'-',searching:true,
+      color:'-',searching:true,tc,
       ready:()=>false,send:()=>{},act:()=>{},
       status:()=>'Looking for an opponent…',
       close:()=>{done=true;ws.close();card.hidden=true;}
     };
     function connect(){
-      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/match');
+      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/match?tc='+tc);
       ws.onmessage=e=>{
         const m=JSON.parse(e.data);
-        if(net===me&&m.t==='match'){done=true;join(m.room,true);}
+        if(net===me&&m.t==='match'){done=true;join(m.room,true,tc);}
       };
       ws.onclose=()=>{if(!done)setTimeout(()=>{if(net===me&&!done)connect();},2000);};
     }
@@ -51,11 +51,11 @@
     card.querySelector('button').onclick=()=>{leaveOnline();init();location.hash='online';};
   }
   window.findMatch=findMatch;
-  window.playFriend=()=>{
-    if(net&&!over&&!net.random&&!net.searching){card.classList.remove('closed');return;}
-    join(crypto.randomUUID().slice(0,8));
+  window.playFriend=(tc=0)=>{
+    if(net&&!over&&!net.random&&!net.searching&&net.tc===tc){card.classList.remove('closed');return;}
+    join(crypto.randomUUID().slice(0,8),false,tc);
   };
-  function join(room,random){
+  function join(room,random,tc=0){
     skipCine();leaveOnline();
     let token;
     try{token=sessionStorage.getItem('seat-'+room);}catch(e){}
@@ -68,7 +68,7 @@
     const onHide=()=>{if(playingOn())save(room,token);};
     addEventListener('pagehide',onHide);
     const me={
-      color:'-',random,
+      color:'-',random,tc,
       ready:()=>open&&peers===2,
       act:o=>{if(open)ws.send(JSON.stringify(o));},
       send:uci=>{if(open)ws.send(JSON.stringify({uci}));},
@@ -101,10 +101,12 @@
       play(8-+u[1],FL.indexOf(u[0]),8-+u[3],FL.indexOf(u[2]),u[4]&&u[4].toUpperCase());
     }
     function connect(){
-      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+room+'?token='+token);
+      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+room+'?token='+token+'&tc='+tc);
       ws.onmessage=e=>{
         if(net!==me)return;
         const m=JSON.parse(e.data);
+        if(m.clock){me.tc=m.clock.tc;showClock(m.clock,me);}
+        if(m.t==='clock')return;
         if(m.t==='full'){full=closed=true;}
         else if(m.t==='peers'){
           const was=peers,first=!joined&&m.joined;
@@ -141,7 +143,7 @@
     }
     net=me;bot=false;init();connect();
     // A random opponent who never arrives: go back to the queue.
-    if(random)setTimeout(()=>{if(net===me&&!joined)findMatch();},10000);
+    if(random)setTimeout(()=>{if(net===me&&!joined)findMatch(tc);},10000);
     document.getElementById('mode').textContent='Mode: online';
     document.getElementById('nv-2p').classList.remove('on');
     history.replaceState(null,'','?room='+room);

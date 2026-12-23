@@ -460,3 +460,27 @@ input[type=range]::-moz-range-track{background:transparent}
   #rejoin{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)}
 }
 @media (max-width:860px){#lobby h2{display:none}#m-bar #m-draw{font-size:1.5rem}}
+
+/* profile and history pages */
+#pf-name{padding:12px;border-radius:10px;border:1px solid var(--bd);background:#0c120c;color:var(--fg);font:inherit;font-size:16px}
+#lobby:has(#ghist){height:var(--bs)}
+#ghist{flex:1;min-height:0;overflow-y:auto}
+.gh{display:flex;gap:6px;margin-bottom:6px}
+.gh-open{flex:1;text-align:left;padding:8px 10px}
+@media (min-width:861px){.pl::after{content:"∞";margin-left:auto;min-width:48px;text-align:center;font-size:1.4rem;border-radius:8px;background:rgba(0,0,0,.45)}}
+@media (max-width:860px){
+  :root:root:root{--bs:min(100vw,calc(100dvh - 310px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+  #m-top button{display:grid;place-items:center;padding:0}
+  #app:not(.lobby) #moves{display:flex!important;position:fixed;z-index:20;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);height:30px;box-sizing:border-box;margin:0;padding:0 10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;font-size:.85rem;align-items:center}
+  #moves .mr{display:flex;flex:none;align-items:center;gap:4px;margin-right:12px}
+  #app #main{padding-top:calc(env(safe-area-inset-top,0px) + 110px)}
+  #main #status{top:calc(env(safe-area-inset-top,0px) + 88px)}
+  #app.lobby #main{padding-top:calc(env(safe-area-inset-top,0px) + 60px)}
+  #lobby:has(#ghist){height:100%}
+}
+@media (min-width:861px){.pl{flex-wrap:wrap}.pl::after{width:100%;margin:4px 0 0}}
+#main .gh small::before{content:none}
+.gh-open{min-width:0}
+.gh button:last-child{flex:none;width:44px;padding:0}
+#main .pl[data-clock]::after{content:attr(data-clock);font-variant-numeric:tabular-nums}
+#main .pl.low::after{color:#ff8d7a}

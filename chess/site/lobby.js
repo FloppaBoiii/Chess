@@ -7,6 +7,7 @@
   $('game').appendChild(box);
   const TIERS = [[1100,'Beginner'],[1500,'Intermediate'],[1900,'Advanced'],[2300,'Expert'],[2800,'Master'],[9999,'Grandmaster']];
   const TIMES = [['bullet','Bullet','1 min'],['blitz','Blitz','5 min'],['rapid','Rapid','10 min'],['inf','Unlimited','No clock']];
+  const SECONDS = { bullet: 60, blitz: 300, rapid: 600, inf: 0 };
   let side = 'w', time = 'inf', chosen = false;
 
   const pick = (sel, key, val) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
@@ -52,7 +53,7 @@
 
   function online() {
     box.innerHTML = `<h2>Play online</h2>
-      <details class="lb-time"><summary></summary>${TIMES.map(t => `<button data-c="${t[0]}">${t[1]} <small>${t[2]}${t[0] === 'inf' ? '' : ', soon'}</small></button>`).join('')}</details>
+      <details class="lb-time"><summary></summary>${TIMES.map(t => `<button data-c="${t[0]}">${t[1]} <small>${t[2]}</small></button>`).join('')}</details>
       <button class="lb-go"></button>
       <button class="lb-menu" disabled>Custom challenge <small>soon</small></button>
       <button class="lb-menu" id="lb-friend">Play a friend</button>
@@ -62,21 +63,20 @@
       const t = TIMES.find(x => x[0] === time);
       list.querySelector('summary').textContent = t[0] === 'inf' ? t[1] : `${t[1]} (${t[2]})`;
       pick('[data-c]', 'c', time);
-      go.disabled = time !== 'inf';
-      go.textContent = go.disabled ? 'Coming soon' : 'Start game';
+      go.textContent = 'Start game';
     };
     box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { time = b.dataset.c; list.open = false; set(); });
-    go.onclick = () => { close(); cpu = 'b'; findMatch(); };
-    $('lb-friend').onclick = () => { close(); cpu = 'b'; playFriend(); };
+    go.onclick = () => { close(); cpu = 'b'; findMatch(SECONDS[time]); };
+    $('lb-friend').onclick = () => { close(); cpu = 'b'; playFriend(SECONDS[time]); };
     set();
   }
 
   function route() {
-    const page = { '#bots': bots, '#online': online }[location.hash];
+    const page = { '#bots': bots, '#online': online, ...window.PAGES }[location.hash];
     app.classList.toggle('lobby', !!page);
     box.hidden = !page;
     setup = !!page;
-    if (page) page();
+    if (page) page(box);
     render();
     dispatchEvent(new Event('resize'));
   }
