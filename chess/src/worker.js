@@ -70,6 +70,12 @@ export class Room extends DurableObject {
     if (!msg) return;
     const color = this.ctx.getTags(ws)[0];
     if (color === 'q') return;
+    if (msg.profile) { // name and picture shown to the other player
+      const name = String(msg.profile.name || '').slice(0, 16), pic = msg.profile.pic;
+      const ok = typeof pic === 'string' && pic.length <= 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
+      await this.ctx.storage.put('profile:' + color, { name, pic: ok ? pic : '' });
+      return this.presence();
+    }
     const moves = (await this.ctx.storage.get('moves')) || [];
     let end = await this.ctx.storage.get('end');
     if (!end && (await this.flagged())) return this.finish(await this.flagged());
@@ -191,9 +197,10 @@ export class Room extends DurableObject {
     const n = this.online(gone).size;
     const joined = ((await this.ctx.storage.get('seats')) || []).length === 2;
     const away = (await this.ctx.storage.get('away')) || {};
+    const players = { w: await this.ctx.storage.get('profile:w'), b: await this.ctx.storage.get('profile:b') };
     for (const s of this.live(gone)) {
       const other = this.ctx.getTags(s)[0] === 'w' ? 'b' : 'w';
-      s.send(JSON.stringify({ t: 'peers', n, joined, left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
+      s.send(JSON.stringify({ t: 'peers', n, joined, players, left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
     }
   }
 }
