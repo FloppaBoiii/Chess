@@ -16,7 +16,68 @@ function isLegal(moves, uci) {
 const TIMES = [0, 60, 300, 600]; // seconds; 0 = no clock
 const timeControl = url => TIMES.find(t => t === Number(url.searchParams.get('tc'))) || 0;
 
+const goodPic = p => typeof p === 'string' && p.length <= 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+
 export class Room extends DurableObject {
+  // Friends. One shared instance. The secret id stays in the player's browser;
+  // the public friend code is derived from it, so nobody can pose as someone else.
+  async social(request) {
+    let m;
+    try { m = await request.json(); } catch { return new Response('Bad request', { status: 400 }); }
+    if (typeof m?.id !== 'string' || m.id.length < 20 || m.id.length > 64) return new Response('Bad id', { status: 400 });
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m.id));
+    const code = [...new Uint8Array(hash).slice(0, 4)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const get = async c => (await this.ctx.storage.get('u:' + c)) || null;
+    const put = (c, u) => this.ctx.storage.put('u:' + c, u);
+    const me = (await get(code)) || { friends: [], requests: [], invite: null };
+    me.name = String(m.name || '').slice(0, 16) || 'Guest';
+    me.pic = goodPic(m.pic) ? m.pic : '';
+    me.seen = Date.now();
+
+    const other = typeof m.code === 'string' && /^[0-9a-f]{8}$/.test(m.code) && m.code !== code ? m.code : null;
+    const them = other ? await get(other) : null;
+    const without = (list, c) => list.filter(x => x !== c);
+    const befriend = () => {
+      me.requests = without(me.requests, other);
+      them.requests = without(them.requests, code);
+      if (!me.friends.includes(other)) me.friends.push(other);
+      if (!them.friends.includes(code)) them.friends.push(code);
+    };
+    let message = '';
+    if (m.action === 'add') {
+      if (!them) message = 'No player has that code.';
+      else if (me.friends.includes(other)) message = 'You’re already friends.';
+      else if (me.friends.length >= 50 || them.friends.length >= 50) message = 'A friend list is full.';
+      else if (me.requests.includes(other)) { befriend(); message = 'You’re now friends.'; }
+      else {
+        if (!them.requests.includes(code) && them.requests.length < 30) them.requests.push(code);
+        message = 'Request sent.';
+      }
+    } else if (m.action === 'accept' && them && me.requests.includes(other)) befriend();
+    else if (m.action === 'decline') me.requests = without(me.requests, other);
+    else if (m.action === 'remove' && them) {
+      me.friends = without(me.friends, other);
+      them.friends = without(them.friends, code);
+    } else if (m.action === 'invite' && them && me.friends.includes(other) && /^[0-9a-f]{8}$/.test(m.room)) {
+      them.invite = { from: code, room: m.room, at: Date.now() };
+    } else if (m.action === 'dismiss') me.invite = null;
+
+    await put(code, me);
+    if (them) await put(other, them);
+
+    const card = async c => {
+      const u = await get(c);
+      return { code: c, name: u?.name || 'Guest', pic: u?.pic || '', online: Date.now() - (u?.seen || 0) < 25000 };
+    };
+    const inv = me.invite && Date.now() - me.invite.at < 60000 ? me.invite : null;
+    return Response.json({
+      code, message,
+      friends: await Promise.all(me.friends.map(card)),
+      requests: await Promise.all(me.requests.map(card)),
+      invite: inv && { room: inv.room, name: (await card(inv.from)).name }
+    });
+  }
+
   // Random pairing: one shared instance holds whoever is waiting.
   match() {
     const [client, server] = Object.values(new WebSocketPair());
@@ -30,6 +91,7 @@ export class Room extends DurableObject {
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname === '/social') return this.social(request);
     if (new URL(request.url).pathname === '/match') return this.match();
     const token = new URL(request.url).searchParams.get('token');
     if (!token || token.length > 64) return new Response('Bad token', { status: 400 });
@@ -207,6 +269,10 @@ export class Room extends DurableObject {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/social') {
+      if (request.method !== 'POST') return new Response('POST only', { status: 405 });
+      return env.ROOMS.get(env.ROOMS.idFromName('social')).fetch(request);
+    }
     if (new URL(request.url).pathname === '/match') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
       const queue = 'matchmaking-' + timeControl(new URL(request.url));
