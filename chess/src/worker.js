@@ -1,0 +1,77 @@
+import { DurableObject } from 'cloudflare:workers';
+import '../site/rules.js';
+const { FL, startPos, mv, legal } = globalThis.Rules;
+
+function isLegal(moves, uci) {
+  if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return false;
+  const parse = u => [8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase()];
+  let pos = startPos();
+  for (const u of moves) pos = mv(pos, ...parse(u));
+  const [fr, fc, tr, tc, pr] = parse(uci), p = pos.b[fr][fc];
+  if (!p || p[0] !== pos.turn) return false;
+  if (!!pr !== (p[1] === 'P' && (tr === 0 || tr === 7))) return false;
+  return legal(pos, fr, fc).some(m => m[0] === tr && m[1] === tc);
+}
+
+export class Room extends DurableObject {
+  async fetch(request) {
+    const token = new URL(request.url).searchParams.get('token');
+    if (!token || token.length > 64) return new Response('Bad token', { status: 400 });
+    const [client, server] = Object.values(new WebSocketPair());
+    const seats = (await this.ctx.storage.get('seats')) || [];
+    let i = seats.indexOf(token);
+    if (i < 0 && seats.length < 2) {
+      i = seats.push(token) - 1;
+      await this.ctx.storage.put('seats', seats);
+    }
+    if (i < 0) {
+      server.accept();
+      server.send(JSON.stringify({ t: 'full' }));
+      server.close(1000, 'full');
+    } else {
+      const color = 'wb'[i];
+      for (const old of this.ctx.getWebSockets(color)) old.close(1000, 'replaced');
+      this.ctx.acceptWebSocket(server, [color]);
+      const moves = (await this.ctx.storage.get('moves')) || [];
+      server.send(JSON.stringify({ t: 'state', color, moves }));
+      this.presence();
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(ws, message) {
+    let uci;
+    try { uci = JSON.parse(message).uci; } catch { return; }
+    const color = this.ctx.getTags(ws)[0];
+    const moves = (await this.ctx.storage.get('moves')) || [];
+    if ('wb'[moves.length % 2] !== color || !isLegal(moves, uci)) {
+      ws.send(JSON.stringify({ t: 'state', color, moves })); // resync
+      return;
+    }
+    moves.push(uci);
+    await this.ctx.storage.put('moves', moves);
+    for (const other of this.ctx.getWebSockets()) {
+      if (other !== ws) other.send(JSON.stringify({ t: 'move', uci }));
+    }
+  }
+
+  webSocketClose(ws) { this.presence(ws); }
+  webSocketError(ws) { this.presence(ws); }
+
+  presence(gone) {
+    const open = this.ctx.getWebSockets().filter(s => s !== gone && s.readyState === 1);
+    const n = new Set(open.map(s => this.ctx.getTags(s)[0])).size;
+    for (const s of open) s.send(JSON.stringify({ t: 'peers', n }));
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const m = new URL(request.url).pathname.match(/^\/ws\/([0-9a-f]{8})$/);
+    if (m) {
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
+      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(request);
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
