@@ -1181,7 +1181,7 @@ function cinematic(ob,f,t,done){
 }
 document.getElementById('snd').onclick=e=>{sndOn=!sndOn;e.target.textContent='Sound: '+(sndOn?'on':'off');};
 document.getElementById('fx').onclick=e=>{cineOn=!cineOn;e.target.textContent='Effects: '+(cineOn?'on':'off');};
-document.getElementById('new').onclick=()=>{leaveOnline();skipCine();init();};
+document.getElementById('new').onclick=()=>{leaveOnline();skipCine();init();next();};
 document.getElementById('mode').onclick=()=>{leaveOnline();skipCine();bot=!bot;init();};
 document.getElementById('undo').onclick=()=>{
   if(net)return;

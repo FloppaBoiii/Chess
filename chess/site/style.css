@@ -418,3 +418,42 @@ input[type=range]::-moz-range-track{background:transparent}
 #waiting .rs-re{width:100%}
 #rejoin{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:55;background:#46603a;color:#fff;border-color:#a9d884;width:max-content;max-width:92vw}
 #rejoin[hidden]{display:none}
+
+/* ===== Phone layout ===== */
+#m-top,#m-bar{display:none}
+@media (max-width:860px){
+  :root:root:root{--bs:min(100vw,calc(100dvh - 300px))}
+  #burger,#status:empty{display:none}
+  #m-top{display:flex;position:fixed;z-index:30;left:0;right:0;top:0;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px;background:rgba(9,15,9,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #m-top button{width:46px;height:46px;padding:11px;border-radius:50%}
+  #m-top svg,#m-bar svg{width:100%;height:100%;display:block}
+  #m-bar{display:flex;position:fixed;z-index:30;left:0;right:0;bottom:0;justify-content:space-around;padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(transparent,rgba(5,10,5,.9) 35%)}
+  #m-bar button{width:64px;height:60px;padding:6px 2px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #m-bar svg,#m-bar span{width:24px;height:24px;font-size:1.35rem;line-height:24px}
+  #m-bar small{font-size:.7rem}
+  #app #main{padding:62px 0 96px;gap:6px}
+  #main>#game,#app.lobby #main>#game{min-height:calc(100dvh - 210px);flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:8px}
+  #panel{display:contents}
+  #nav,#acts,#offers{display:none}
+  #moves{order:-2;width:100vw;flex:none;display:flex;overflow-x:auto;white-space:nowrap;min-height:30px;padding:2px 10px;box-sizing:border-box;scrollbar-width:none;font-size:1rem}
+  #moves .mr{display:flex;flex:none;gap:6px;margin-right:14px;align-items:center}
+  #note{order:3}
+  .pl.top{order:-1}
+  #main .pl{width:100vw;background:none;padding:4px 14px}
+  #wrap{border-radius:0}
+  #main #status{background:none;border:0;box-shadow:none;padding:0 12px;min-width:0;font-size:.95rem}
+  #status::before{content:none}
+  #lobby{width:calc(100vw - 24px);min-height:0}
+  #app.lobby :is(#wrap,#players,#moves,#note){display:none}
+  #app.lobby~#m-bar{display:none}
+  #side{z-index:50;padding-top:calc(env(safe-area-inset-top,0px) + 16px);height:100dvh}
+  #rejoin{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+}
+@media (max-width:860px){
+  #main>#game,#app.lobby #main>#game{min-height:calc(100dvh - 100px);justify-content:flex-start}
+  #main>small:has(a){margin-top:110px}
+  #lobby h2{display:none}
+  #m-set{background:var(--btn) url(img/ui/gear.png) center/55% no-repeat}
+  #m-set svg{display:none}
+}
+@media (max-width:860px){#m-bar button{width:min(64px,18vw)}}
