@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
+@font-face{font-family:"Google Sans";src:url("fonts/GoogleSans.ttf") format("truetype");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Google Sans";src:url("fonts/GoogleSans-Italic.ttf") format("truetype");font-weight:400 700;font-style:italic;font-display:swap}
 :root{
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -116,7 +117,7 @@ body{display:block;padding:0}
   --bg:#0c120c; --fg:#e8ead9; --btn:rgba(20,30,19,.88); --bd:rgba(160,190,130,.35); --panel:rgba(14,22,14,.9);
   --accent:#8fbd69; --glow:rgba(160,220,110,.55); --frame:#141d13; color-scheme:dark;
 }
-body{font-family:"EB Garamond",Georgia,serif;font-size:17px;
+body{font-family:"Google Sans",system-ui,sans-serif;font-size:17px;
   background:linear-gradient(rgba(5,10,5,.25),rgba(5,10,5,.45)),url("img/bg.jpg") center/cover fixed,
   radial-gradient(ellipse at 30% 0,#4d6344,#1b2a1b 45%,#090e09) fixed;background-color:var(--bg)}
 button{border-radius:10px;background:var(--btn);box-shadow:0 2px 8px rgba(0,0,0,.4);transition:border-color .15s,filter .15s}
@@ -242,5 +243,39 @@ input[type=range]::-moz-range-track{background:transparent}
   #nav button{width:36px;min-width:0}
 }
 
-/* online: Black sees the board from their side */
-#board.flip,#board.flip .pc,#board.flip .co,#wrap:has(.flip) #arrows{rotate:180deg}
+/* sidebar scrollbar etc. */
+#side{direction:rtl}
+#side>*{direction:ltr}
+#side::-webkit-scrollbar{width:4px}
+#side::-webkit-scrollbar-thumb{background:linear-gradient(#a9d884,#4d6b3a);border-radius:99px}
+@supports not selector(::-webkit-scrollbar){#side{scrollbar-width:thin;scrollbar-color:#6f9452 transparent}}
+.brand{font-size:0}.brand b{font-size:2.2rem}
+
+/* no board outline */
+#wrap{box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#game{padding:0;gap:16px}
+#main>.row{display:none}
+
+/* Undo / New game under the move list */
+#moves{min-height:0}
+#acts{display:flex;flex-direction:column;gap:6px;padding:8px;margin-top:auto}
+#acts button{padding:7px 6px}
+
+@media (max-width:1099px){#panel{max-height:280px}}
+
+/* board and move list size */
+@media (min-width:1100px){
+  :root:root:root{--bs:max(420px,min(calc(100vh - 96px),calc(100vw - 575px)))}
+  #panel{width:206px;height:var(--bs);margin-top:0}
+  #moves{font-size:1.05rem;padding:4px 10px 10px}
+  .mr{grid-template-columns:2.1em 1fr 1fr}
+  .mc{padding:1px 4px}
+  #nav{gap:5px}
+  #nav button{width:42px}
+}
+
+/* icon-only Undo and New game */
+#acts{flex-direction:row}
+#acts button{flex:1;height:42px;padding:0;font-size:0}
+#undo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ead9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:22px}
+#new::before{content:"+";font-size:2rem;line-height:1}
