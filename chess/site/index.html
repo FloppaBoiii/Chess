@@ -13,18 +13,23 @@
 <button id="burger" aria-label="Menu">&#9776;</button>
 <aside id="side">
   <div class="brand">&#9822; <b>Chess</b></div>
-  <div class="grp">Play</div>
-  <button class="nav" id="nv-cpu"><span class="ic">&#129302;</span>Play vs Computer</button>
+  <div id="playmenu">
+  <button type="button" class="nav" id="nv-play" aria-haspopup="true"><span class="ic"></span>Play</button>
+  <div id="flyout">
+  <button class="nav" id="nv-cpu"><span class="ic">&#129302;</span>Computer</button>
   <div class="row" id="sfrow"><label for="elo">Stockfish Elo: <b id="eloV">1600</b></label><input type="range" id="elo" min="800" max="3200" step="50" value="1600"><small id="sfst"></small></div>
-  <button class="nav" id="nv-2p"><span class="ic">&#128101;</span>Play a friend</button>
+  <button class="nav" id="nv-2p"><span class="ic">&#128101;</span>Friend</button>
   <button class="nav" id="nv-online"><span class="ic">&#127760;</span>Online 1v1</button>
+  </div>
+  </div>
   <div class="grp">Game</div>
-  <button class="nav" id="nv-new"><span class="ic">&#10010;</span>New game</button>
+  <button class="nav" id="nv-new" hidden><span class="ic">&#10010;</span>New game</button>
   <button class="nav" id="nv-pgn"><span class="ic">&#128196;</span>Export PGN</button>
   <div class="grp">Coming soon</div>
   <button class="nav soon" id="nv-puz"><span class="ic">&#129513;</span>Puzzles<i>Soon</i></button>
-  <button class="nav soon" id="nv-learn"><span class="ic">&#127891;</span>Lessons<i>Soon</i></button>
+  <button class="nav soon" id="nv-learn" hidden><span class="ic">&#127891;</span>Lessons<i>Soon</i></button>
   <button class="nav soon" id="nv-hist"><span class="ic">&#128337;</span>Game history<i>Soon</i></button>
+  <button class="nav soon" id="nv-social"><span class="ic"></span>Social<i>Soon</i></button>
   <div class="side-bottom">
     <button class="nav" id="nv-acct"><span class="av">G</span><span class="who"><b>Guest</b><small>Sign in (soon)</small></span></button>
     <button class="nav" id="nv-set"><span class="ic">&#9881;</span>Settings</button>
@@ -34,6 +39,7 @@
 <h1>♞ Chess</h1>
 <div id="status"></div>
 <div id="game">
+  <div id="players"><div class="pl top"><span class="pa"></span><span><b>Stockfish</b><small>Elo 1600</small></span></div><div class="pl bot"><span class="pa"></span><span><b>Guest</b><small>You</small></span></div></div>
   <div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 8 8"></svg><canvas id="cine"></canvas><div id="promo"></div></div>
   <div id="panel"><div id="nav"><button data-n="start" title="Start">⏮</button><button data-n="back" title="Back">◀</button><button data-n="fwd" title="Forward">▶</button><button data-n="end" title="Latest">⏭</button></div><div id="moves"></div><div id="acts"><button id="undo">Undo</button><button id="new">New game</button></div></div>
 </div>

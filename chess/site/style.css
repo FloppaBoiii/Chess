@@ -309,3 +309,42 @@ input[type=range]::-moz-range-track{background:transparent}
 /* flat player cards: no glass, no outlines */
 .pl{background:rgba(14,22,14,.85);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .pa{border:0}
+
+/* one Play menu, Social tab, no Lessons */
+#nv-new,#nv-learn{display:none}
+/* Play flyout */
+:root:root:root #side{-webkit-backdrop-filter:none;backdrop-filter:none}
+#side::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7)}
+#playmenu{flex:none}
+#nv-play::after{content:"›";margin-left:auto;font-size:1.6rem;line-height:.6}
+#flyout{display:none;position:fixed;left:308px;margin-top:-48px;z-index:50;width:250px;box-sizing:border-box;padding:8px;
+  border-radius:14px;background:rgba(14,22,14,.96);box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#flyout::before{content:"";position:absolute;right:100%;top:0;width:28px;height:64px}
+#playmenu:hover #flyout,#playmenu:focus-within #flyout,#playmenu.open #flyout{display:block}
+@media (max-width:860px){#flyout{position:static;width:auto;margin:0}}
+#side #nv-play .ic{background-image:url(img/ui/crown.png)!important}
+#side #nv-cpu .ic{background-image:url(img/ui/knight.png)!important}
+#side #nv-2p .ic{background-image:url(img/ui/friends.png)!important}
+#side #nv-online .ic{background-image:url(img/ui/globe.png)!important}
+#side #nv-social .ic{background-image:url(img/ui/newfriend.png)!important}
+#side #nv-pgn .ic{background-image:url(img/ui/file.png)!important}
+#side #nv-puz .ic{background-image:url(img/ui/puzzle.png)!important}
+#side #nv-hist .ic{background-image:url(img/ui/history.png)!important}
+
+/* appearance settings */
+.look{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--bd)}
+
+:root[data-look="dark"]:root:root{--bg:#1c1c1e;--fg:#ececec;--panel:#262628;--btn:#333336;--bd:#48484c;--frame:#262628;--accent:#8ab4f8;--glow:transparent}
+:root[data-look="light"]:root:root{--bg:#f3f1ea;--fg:#1f241c;--panel:#fffdf7;--btn:#fff;--bd:#cfcbbd;--frame:#fffdf7;--accent:#5c8a3c;--glow:transparent;color-scheme:light}
+:root[data-look="dark"] body,:root[data-look="light"] body{background:var(--bg)!important}
+:root[data-look="dark"] :is(#side,#panel,.pl,#flyout,.mdl .card),:root[data-look="light"] :is(#side,#panel,.pl,#flyout,.mdl .card){background:var(--panel)!important}
+:root[data-look="dark"] .sq.l{--wood:#b9b9bd}
+:root[data-look="dark"] .sq.d{--wood:#5d5d63}
+:root[data-look="light"] .sq.l{--wood:#eeeed2}
+:root[data-look="light"] .sq.d{--wood:#769656}
+:root[data-look="dark"] .d .co,:root[data-look="light"] .d .co{color:#f4f4ea}
+:root[data-look="dark"] .l .co,:root[data-look="light"] .l .co{color:#3d4a33}
+:root[data-look="light"] :is(.nav .ic,.fig,.brand::before){filter:brightness(.55)}
+:root[data-look="light"] .nav.on .ic{filter:none}
+:root[data-look="light"] #acts button{background-color:#46603a;color:#fff}
+:root #side #flyout #sfrow{padding:4px 12px 10px}
