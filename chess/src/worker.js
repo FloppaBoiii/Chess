@@ -200,7 +200,7 @@ export class Room extends DurableObject {
     const players = { w: await this.ctx.storage.get('profile:w'), b: await this.ctx.storage.get('profile:b') };
     for (const s of this.live(gone)) {
       const other = this.ctx.getTags(s)[0] === 'w' ? 'b' : 'w';
-      s.send(JSON.stringify({ t: 'peers', n, joined, players, left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
+      s.send(JSON.stringify({ t: 'peers', n, joined, players, on: [...this.online(gone)], left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
     }
   }
 }
