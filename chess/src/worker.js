@@ -14,7 +14,20 @@ function isLegal(moves, uci) {
 }
 
 export class Room extends DurableObject {
+  // Random pairing: one shared instance holds whoever is waiting.
+  match() {
+    const [client, server] = Object.values(new WebSocketPair());
+    const waiting = this.ctx.getWebSockets('q').find(s => s.readyState === 1);
+    this.ctx.acceptWebSocket(server, ['q']);
+    if (waiting) {
+      const room = crypto.randomUUID().slice(0, 8);
+      for (const s of [waiting, server]) { s.send(JSON.stringify({ t: 'match', room })); s.close(1000, 'matched'); }
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
   async fetch(request) {
+    if (new URL(request.url).pathname === '/match') return this.match();
     const token = new URL(request.url).searchParams.get('token');
     if (!token || token.length > 64) return new Response('Bad token', { status: 400 });
     const [client, server] = Object.values(new WebSocketPair());
@@ -35,7 +48,11 @@ export class Room extends DurableObject {
       const moves = (await this.ctx.storage.get('moves')) || [];
       const end = await this.ctx.storage.get('end'), offer = await this.ctx.storage.get('offer');
       server.send(JSON.stringify({ t: 'state', color, moves, end, offer }));
-      this.presence();
+      const away = (await this.ctx.storage.get('away')) || {};
+      delete away[color];
+      await this.ctx.storage.put('away', away);
+      await this.schedule(away);
+      await this.presence();
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -45,6 +62,7 @@ export class Room extends DurableObject {
     try { msg = JSON.parse(message); } catch { return; }
     if (!msg) return;
     const color = this.ctx.getTags(ws)[0];
+    if (color === 'q') return;
     const moves = (await this.ctx.storage.get('moves')) || [];
     const end = await this.ctx.storage.get('end');
     if (msg.resign || msg.draw) return this.offer(ws, color, msg, moves, end);
@@ -87,18 +105,59 @@ export class Room extends DurableObject {
     }
   }
 
-  webSocketClose(ws) { this.presence(ws); }
-  webSocketError(ws) { this.presence(ws); }
+  webSocketClose(ws) { return this.left(ws); }
+  webSocketError(ws) { return this.left(ws); }
 
-  presence(gone) {
-    const open = this.ctx.getWebSockets().filter(s => s !== gone && s.readyState === 1);
-    const n = new Set(open.map(s => this.ctx.getTags(s)[0])).size;
-    for (const s of open) s.send(JSON.stringify({ t: 'peers', n }));
+  // Once both players have joined, whoever disconnects has 15 seconds to return.
+  async left(ws) {
+    const color = this.ctx.getTags(ws)[0];
+    if (color === 'q') return;
+    const seats = (await this.ctx.storage.get('seats')) || [];
+    if (color && seats.length === 2 && !(await this.ctx.storage.get('end')) && !this.online(ws).has(color)) {
+      const away = (await this.ctx.storage.get('away')) || {};
+      away[color] ??= Date.now() + 15000;
+      await this.ctx.storage.put('away', away);
+      await this.schedule(away);
+    }
+    await this.presence(ws);
+  }
+
+  async schedule(away) {
+    const times = Object.values(away);
+    if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  async alarm() {
+    const away = (await this.ctx.storage.get('away')) || {};
+    const [first] = Object.entries(away).sort((a, b) => a[1] - b[1]);
+    if (!first || (await this.ctx.storage.get('end'))) return;
+    if (first[1] > Date.now()) return this.schedule(away);
+    const end = { winner: first[0] === 'w' ? 'b' : 'w', reason: 'abandonment' };
+    await this.ctx.storage.put('end', end);
+    for (const s of this.ctx.getWebSockets()) if (s.readyState === 1) s.send(JSON.stringify({ t: 'end', end }));
+  }
+
+  live(gone) { return this.ctx.getWebSockets().filter(s => s !== gone && s.readyState === 1); }
+  online(gone) { return new Set(this.live(gone).map(s => this.ctx.getTags(s)[0])); }
+
+  async presence(gone) {
+    const n = this.online(gone).size;
+    const joined = ((await this.ctx.storage.get('seats')) || []).length === 2;
+    const away = (await this.ctx.storage.get('away')) || {};
+    for (const s of this.live(gone)) {
+      const other = this.ctx.getTags(s)[0] === 'w' ? 'b' : 'w';
+      s.send(JSON.stringify({ t: 'peers', n, joined, left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
+    }
   }
 }
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/match') {
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
+      return env.ROOMS.get(env.ROOMS.idFromName('matchmaking')).fetch(request);
+    }
     const m = new URL(request.url).pathname.match(/^\/ws\/([0-9a-f]{8})$/);
     if (m) {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
