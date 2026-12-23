@@ -348,3 +348,61 @@ input[type=range]::-moz-range-track{background:transparent}
 :root[data-look="light"] .nav.on .ic{filter:none}
 :root[data-look="light"] #acts button{background-color:#46603a;color:#fff}
 :root #side #flyout #sfrow{padding:4px 12px 10px}
+
+/* ===== Setup pages (#bots, #online) ===== */
+#side #sfrow{display:none!important}
+#app.lobby :is(#panel,#status){display:none}
+#lobby{width:320px;box-sizing:border-box;padding:18px;display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--bd);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#lobby[hidden]{display:none}
+#lobby h2{margin:0;text-align:center;font-size:1.4rem}
+#lobby p{margin:0;text-align:center;opacity:.7;font-size:.9rem}
+.lb-bot{display:flex;align-items:center;gap:12px;font-size:1.2rem}
+.lb-card{padding:12px;border-radius:14px;background:var(--btn)}
+#lobby input[type=range]{width:100%;accent-color:var(--accent);margin:12px 0 4px;background:linear-gradient(90deg,var(--accent) var(--p),#26331f var(--p))}
+.lb-ticks{display:flex;justify-content:space-between;font-size:.72rem;opacity:.65}
+.lb-row{display:flex;gap:6px;align-items:flex-start}
+.lb-row details{flex:1;border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
+.lb-row details label{display:block;margin-top:8px}
+.lb-row button{width:44px;height:44px;padding:4px;flex:none}
+.lb-row .pc{pointer-events:none}
+#lobby [aria-pressed=true]{border-color:#a9d884;background:linear-gradient(#46603a,#2c4126)}
+.lb-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lb-times small{display:block}
+#lobby .lb-go{margin-top:auto;padding:14px;font-size:1.3rem;font-weight:700;background:linear-gradient(#83a862,#4d6b3a);color:#fff}
+#lobby .lb-go:disabled{opacity:.45;cursor:not-allowed}
+@media (min-width:1100px){:root:root:root:has(#app.lobby){--bs:max(360px,min(calc(100vh - 96px),calc(100vw - 875px)))}#lobby{min-height:var(--bs)}}
+@media (max-width:1099px){#lobby{order:2;width:var(--bs)}}
+
+/* footer sits below the screen */
+#main{justify-content:flex-start}
+#main>#game{min-height:calc(100vh - 90px);align-items:center;align-content:center;flex:none}
+#app.lobby #main>#game{min-height:calc(100vh - 24px)}
+
+/* time picker and online menu */
+.lb-time{border:1px solid var(--bd);border-radius:10px;background:var(--btn)}
+.lb-time summary{padding:12px;text-align:center;font-weight:700;cursor:pointer}
+.lb-time button{display:block;width:calc(100% - 12px);margin:6px}
+.lb-menu{padding:12px}
+.lb-menu:disabled{opacity:.5;cursor:not-allowed}
+
+/* game over card */
+#result{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+#result[hidden]{display:none}
+.rs{position:relative;width:min(78%,330px);box-sizing:border-box;padding:16px 14px 12px;text-align:center;background:#141d13;border:1px solid var(--bd);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.6)}
+.rs h2{margin:0 18px 2px;font-size:1.3rem}
+.rs-x{position:absolute;top:4px;right:4px;padding:0 8px;border:0;background:none;box-shadow:none;font-size:1.3rem}
+.rs-say{display:flex;gap:8px;align-items:center;margin:12px 0}
+.rs-say p{margin:0;flex:1;padding:8px 10px;border-radius:10px;background:#f4f7e8;color:#1f241c;text-align:left;font-size:.9rem}
+.rs-btns{display:flex;gap:8px}
+.rs-btns button{flex:1;padding:10px 4px;font-weight:700}
+.rs-re{background:linear-gradient(#83a862,#4d6b3a);color:#fff}
+.rs-re:disabled{opacity:.5;cursor:not-allowed}
+#main .rs small::before{content:none}
+#main .rs small{font-style:normal}
+
+/* resign and draw */
+#offers{display:flex;gap:6px;padding:0 8px 8px}
+#offers button{flex:1;padding:7px 4px;font-size:.9rem}
+#note{padding:0 8px;text-align:center;font-size:.85rem}
+#note:not(:empty){padding-bottom:8px}
+#note button{margin:6px 3px 0;padding:4px 10px}

@@ -10,6 +10,7 @@
     const me={
       color:'-',
       ready:()=>open&&peers===2,
+      act:o=>{if(open)ws.send(JSON.stringify(o));},
       send:uci=>{if(open)ws.send(JSON.stringify({uci}));},
       close:()=>{closed=true;ws.close();},
       status:(pos,chk)=>{
@@ -40,7 +41,12 @@
           open=true;me.color=m.color;
           B.classList.toggle('flip',m.color==='b');
           replay(m.moves);
-        }else if(m.t==='move'){skipCine();apply(m.uci);return;}
+          if(m.end)finishGame(m.end);
+          else if(m.offer&&m.offer!==m.color)askDraw();
+        }else if(m.t==='end'){finishGame(m.end);return;}
+        else if(m.t==='offer'){askDraw();return;}
+        else if(m.t==='declined'){note('Draw offer declined');return;}
+        else if(m.t==='move'){skipCine();apply(m.uci);return;}
         render();
       };
       ws.onclose=()=>{

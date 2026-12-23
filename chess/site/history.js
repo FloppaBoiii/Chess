@@ -33,15 +33,15 @@
       id = started.toString(36) + Math.random().toString(36).slice(2, 7);
     }
     let result = '*', reason = null; // '*' = unfinished
-    if (over) {
-      const mate = S[S.length - 1].endsWith('#');
-      result = mate ? (S.length % 2 ? '1-0' : '0-1') : '1/2-1/2';
-      reason = mate ? 'checkmate' : 'stalemate';
+    if (end) {
+      result = end.winner ? (end.winner === 'w' ? '1-0' : '0-1') : '1/2-1/2';
+      reason = end.reason;
     }
     const game = {
       id, started, updated: Date.now(),
       mode: bot ? 'cpu' : '2p',
       elo: bot ? SF.elo : null,
+      cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)
       san: S.slice(),   // e.g. "e4", "Nf3" (for displaying)
       result, reason
@@ -57,6 +57,7 @@
 
   // For the history page
   window.GameHistory = {
+    save,
     list,                                    // newest first
     get: gameId => list().find(g => g.id === gameId) || null,
     remove,
@@ -67,8 +68,8 @@
   // Put a saved game back on the board.
   function open(g) {
     closeModal(); skipCine(); cancelDrag();
-    bot = g.mode === 'cpu';
-    if (bot) SF.elo = g.elo;
+    bot = g.mode === 'cpu'; started = true; window.closeLobby?.();
+    if (bot) { SF.elo = g.elo; cpu = g.cpu || 'b'; }
     init(); // clean board
     for (const m of g.moves) {
       const fc = FL.indexOf(m[0]), fr = 8 - m[1], tc = FL.indexOf(m[2]), tr = 8 - m[3];
@@ -77,6 +78,7 @@
     }
     U = g.moves.slice(); S = g.san.slice();
     over = g.result !== '*';
+    end = over ? { winner: { '1-0': 'w', '0-1': 'b' }[g.result] || null, reason: g.reason } : null;
     // Unfinished games continue where they stopped. Finished ones replay from the
     // start, and keep id = null so that Undo can't overwrite the original.
     if (!over) { id = g.id; started = g.started; }

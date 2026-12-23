@@ -5,7 +5,7 @@ const has=(a,r,c)=>a.some(m=>m[0]===r&&m[1]===c);
 function startPos(){
   const b=Array.from({length:8},()=>Array(8).fill(null));
   'RNBQKBNR'.split('').forEach((t,c)=>{b[0][c]='b'+t;b[7][c]='w'+t;b[1][c]='bP';b[6][c]='wP';});
-  return{b,turn:'w',cast:{wK:1,wQ:1,bK:1,bQ:1},ep:null};
+  return{b,turn:'w',cast:{wK:1,wQ:1,bK:1,bQ:1},ep:null,half:0};
 }
 function raw(b,r,c,atk,ep){
   const p=b[r][c],col=p[0],t=p[1],out=[];
@@ -40,7 +40,7 @@ function mv(pos,fr,fc,tr,tc,pr){
   if(t==='K')cast[col+'K']=cast[col+'Q']=0;
   for(const[s,r,c]of[['wQ',7,0],['wK',7,7],['bQ',0,0],['bK',0,7]])
     if((fr===r&&fc===c)||(tr===r&&tc===c))cast[s]=0;
-  return{b,turn:col==='w'?'b':'w',cast,ep,cap};
+  return{b,turn:col==='w'?'b':'w',cast,ep,cap,half:t==='P'||cap?0:pos.half+1};
 }
 function kingPos(b,col){
   for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===col+'K')return[r,c];
@@ -72,4 +72,18 @@ function hasMoves(pos){
   }
   return false;
 }
-globalThis.Rules={FL,startPos,mv,legal,hasMoves};
+// Same pieces, turn, castling rights and en passant chance = same position.
+function posKey(pos){
+  const e=pos.ep,d=pos.turn==='w'?1:-1;
+  const ep=e&&[-1,1].some(x=>inB(e[0]+d,e[1]+x)&&pos.b[e[0]+d][e[1]+x]===pos.turn+'P'&&has(legal(pos,e[0]+d,e[1]+x),e[0],e[1]));
+  return pos.b.map(r=>r.map(p=>p||'-').join('')).join('')+pos.turn+Object.values(pos.cast).join('')+(ep?e.join(''):'');
+}
+// How the game ended after these positions, or null while it goes on.
+function ending(list){
+  const pos=list[list.length-1];
+  if(!hasMoves(pos))return inCheck(pos.b,pos.turn)?{winner:pos.turn==='w'?'b':'w',reason:'checkmate'}:{winner:null,reason:'stalemate'};
+  if(pos.half>=100)return{winner:null,reason:'the 50-move rule'};
+  const k=posKey(pos);
+  return list.filter(p=>posKey(p)===k).length>=3?{winner:null,reason:'threefold repetition'}:null;
+}
+globalThis.Rules={FL,startPos,mv,legal,hasMoves,ending};

@@ -4,8 +4,11 @@ const VAL={P:1,N:3,B:3,R:5,Q:9,K:0};
 const B=document.getElementById('board'),A=document.getElementById('arrows'),M=document.getElementById('moves');
 let P,S,L,V,sel,dests,mode,over,pre,hl,arrows,bot=true,botT,drag,ghost,rc,promo=null,U=[],GEN=0;
 const cur=()=>P[P.length-1];
+let cpu='b'; // the computer's color
+let started=false,setup=false; // computer games start from the Play button
+let end=null; // {winner:'w'|'b'|null, reason} once the game is over
 let net=null; // set by online.js during an online game
-const mySide=()=>net?net.color:bot?'w':null;
+const mySide=()=>net?net.color:bot?(cpu==='b'?'w':'b'):null;
 function leaveOnline(){
   if(!net)return;
   net.close();net=null;B.classList.remove('flip');history.replaceState(null,'',location.pathname);
@@ -14,8 +17,9 @@ function leaveOnline(){
 function init(){
   clearTimeout(botT);
   P=[startPos()];S=[];L=[];V=0;U=[];GEN++;
-  sel=null;dests=[];mode='n';over=false;pre=null;promo=null;document.getElementById('promo').classList.remove('on');hl=new Set();arrows=new Set();drag=null;rc=null;
+  sel=null;dests=[];mode='n';over=false;end=null;pre=null;promo=null;document.getElementById('promo').classList.remove('on');hl=new Set();arrows=new Set();drag=null;rc=null;
   document.getElementById('mode').textContent=bot?'Mode: vs Computer':'Mode: 2 players';
+  if(!net)B.classList.toggle('flip',bot&&cpu==='w');
   sfCancel();sfUi();sideSync();
   render();
 }
@@ -41,6 +45,7 @@ function san(pos,fr,fc,tr,tc,np,pr){
 
 function select(r,c){
   const pos=cur(),p=pos.b[r][c];
+  if(setup||(bot&&!net&&!started))return false;
   if(!p||over||(net&&!net.ready()))return false;
   const me=mySide();
   if(p[0]===pos.turn&&(!me||pos.turn===me)){dests=legal(pos,r,c);mode='n';}
@@ -84,23 +89,24 @@ function play(fr,fc,tr,tc,pr){
   if(net&&c0.turn===net.color)net.send(U[U.length-1]);
   const hold=drag||sel;
   sel=null;dests=[];hl.clear();arrows.clear();
-  over=!hasMoves(np);
+  end=ending(P);over=!!end;
   if(hold&&!over&&!select(hold[0],hold[1])&&drag)cancelDrag();
   else if(over&&drag)cancelDrag();
   const ob=c0.b,promoted=ob[fr][fc][1]==='P'&&(tr===0||tr===7),ft=ob[fr][fc][1]==='N'?forkTargets(np.b,tr,tc):null,ep=ob[fr][fc][1]==='P'&&tc!==fc&&!ob[tr][tc],cs=ob[fr][fc][1]==='K'&&Math.abs(tc-fc)===2;
-  const fxOn=cineOn&&!B.classList.contains('flip'); // cutscenes are drawn from White's side
-  if(fxOn&&promoted){render();promoteFx(ob[fr][fc][0],[tr,tc],np.b[tr][tc][1]);}
-  else if(fxOn&&ob[fr][fc][1]==='B'&&ob[tr][tc])cinematic(ob,[fr,fc],[tr,tc],()=>{render();next();});
-  else if(fxOn&&cs)castleFx(ob,[fr,fc],[tr,tc],()=>{render();next();});
-  else if(fxOn&&ep)epFx(ob,[fr,fc],[tr,tc],()=>{render();next();});
-  else if(fxOn&&ft&&ft.length>1)forkFx(ob,[fr,fc],[tr,tc],ft,()=>{render();next();});
+  const fxOn=cineOn,fl=B.classList.contains('flip'); // flipped: hand the cutscene a mirrored board
+  const V_=s=>fl?[7-s[0],7-s[1]]:s,vb=fl?ob.map(x=>[...x].reverse()).reverse():ob,a=V_([fr,fc]),z=V_([tr,tc]);
+  if(fxOn&&promoted){render();promoteFx(ob[fr][fc][0],z,np.b[tr][tc][1]);}
+  else if(fxOn&&ob[fr][fc][1]==='B'&&ob[tr][tc])cinematic(vb,a,z,()=>{render();next();});
+  else if(fxOn&&cs)castleFx(vb,a,z,()=>{render();next();});
+  else if(fxOn&&ep)epFx(vb,a,z,()=>{render();next();});
+  else if(fxOn&&ft&&ft.length>1)forkFx(vb,a,z,ft.map(V_),()=>{render();next();});
   else{render();next();}
 }
 function next(){
   clearTimeout(botT);
   if(over)return;
   const pos=cur();
-  if(bot&&pos.turn==='b'){botT=setTimeout(botMove,650);return;}
+  if(bot&&pos.turn===cpu){botT=setTimeout(botMove,650);return;}
   if(net&&pos.turn!==net.color)return;
   if(pre){
     const f=pre.f,t=pre.t,p=pos.b[f[0]][f[1]];
@@ -112,16 +118,16 @@ function next(){
 }
 function botMoveBuiltin(){
   const pos=cur();
-  if(over||pos.turn!=='b')return;
+  if(over||pos.turn!==cpu)return;
   let best=null,bs=-1e9;
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const p=pos.b[r][c];if(!p||p[0]!=='b')continue;
+    const p=pos.b[r][c];if(!p||p[0]!==cpu)continue;
     for(const[tr,tc]of legal(pos,r,c)){
       const cap=pos.b[tr][tc],np=mv(pos,r,c,tr,tc);
       let s=(cap?VAL[cap[1]]:0)+Math.random()*.6;
-      if(attacked(np.b,tr,tc,'w'))s-=VAL[p[1]]*.9;
-      if(p[1]==='P'&&tr===7)s+=8;
-      if(inCheck(np.b,'w')){s+=.4;if(!hasMoves(np))s+=1000;}
+      if(attacked(np.b,tr,tc,cpu==='b'?'w':'b'))s-=VAL[p[1]]*.9;
+      if(p[1]==='P'&&(tr===0||tr===7))s+=8;
+      if(inCheck(np.b,np.turn)){s+=.4;if(!hasMoves(np))s+=1000;}
       if(s>bs){bs=s;best=[r,c,tr,tc];}
     }
   }
@@ -216,8 +222,9 @@ function render(){
   const name=pos.turn==='w'?'White':'Black',other=pos.turn==='w'?'Black':'White';
   let msg=name+' to move'+(chk?' — check!':'');
   if(!latest)msg='Viewing move '+V+' of '+(P.length-1)+' — press → to return';
-  else if(over)msg=chk?'Checkmate! '+other+' wins.':'Stalemate — it’s a draw.';
-  else if(bot&&pos.turn==='b')msg='Computer is thinking…'+(chk?' (check)':'');
+  else if(over)msg=end.winner?(end.reason==='checkmate'?'Checkmate! ':'')+(end.winner==='w'?'White':'Black')+' wins'+(end.reason==='resignation'?' by resignation.':'.'):'Draw by '+end.reason+'.';
+  else if(bot&&pos.turn===cpu)msg='Computer is thinking…'+(chk?' (check)':'');
+  if(bot&&!net&&!started)msg='Choose a strength and press Play';
   if(net&&latest&&!over)msg=net.status(pos,chk);
   if(latest&&pre&&!over)msg+=' · premove queued';
   document.getElementById('status').textContent=msg;
@@ -349,7 +356,7 @@ function promoteFx(c,t,pt){
   cv.width=cv.height=Math.round(W*dpr);cv.style.display='block';
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
   const sq=W/8,k=sq/65,cx=(t[1]+.5)*sq,cy=(t[0]+.5)*sq,pi=PIM[c+'P'],ni=PIM[c+pt],G=c==='w'?'255,215,100':'180,110,255',T=1.4,M=.55,R=Math.random;
-  const el=B.children[t[0]*8+t[1]].querySelector('.pc');if(el)el.style.opacity=0;
+  const el=B.children[B.classList.contains('flip')?63-t[0]*8-t[1]:t[0]*8+t[1]].querySelector('.pc');if(el)el.style.opacity=0;
   const motes=Array.from({length:28},()=>({a:R()*6.283,r:sq*(.6+.7*R()),s:(R()<.5?-1:1)*(1.5+2*R()),d:R()*.25,z:(1.5+2*R())*k}));
   const sparks=Array.from({length:18},()=>{const a=R()*6.283,v=(120+R()*260)*k;return{vx:Math.cos(a)*v,vy:Math.sin(a)*v,z:(2+2*R())*k};});
   let raf,st=performance.now(),ended=false;
@@ -768,7 +775,7 @@ function castleFx(ob,f,t,done){
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
   const sq=W/8,R=Math.random,col=ob[f[0]][f[1]][0],kimg=PIM[col+'K'],rimg=PIM[col+'R'],r0=f[0],ks=t[1]>f[1];
   const cc=c=>(c+.5)*sq,cy0=cc(r0);
-  const KO=[cc(4),cy0],KD=[cc(t[1]),cy0],RO=[cc(ks?7:0),cy0],RD=[cc(ks?5:3),cy0];
+  const KO=[cc(f[1]),cy0],KD=[cc(t[1]),cy0],RO=[cc(ks?7:0),cy0],RD=[cc((f[1]+t[1])/2),cy0];
   const SC0=.5,CL0=SC0+CA.sa-.1,TC=CL0+CA.on,IMP=.26,TP0=TC+IMP,TPD=.85,TT0=TP0+.55,T=TT0+1.8;
   const MID=[(Math.min(KO[0],KD[0],RO[0],RD[0])+Math.max(KO[0],KD[0],RO[0],RD[0]))/2,cy0];
   const kfs=[{t:0,x:W/2,y:W/2,z:1},{t:.45,x:RO[0],y:RO[1],z:2.3},{t:TC-.5,x:RO[0],y:RO[1],z:2.4},{t:TC,x:RO[0],y:RO[1],z:2.9},{t:TC+.22,x:RO[0],y:RO[1],z:2.9},{t:TP0,x:MID[0],y:MID[1],z:1.6},{t:T-.6,x:MID[0],y:MID[1],z:1.6},{t:T,x:W/2,y:W/2,z:1}];
@@ -822,7 +829,7 @@ function castleFx(ob,f,t,done){
       for(let r=0;r<8;r++)for(let c=0;c<8;c++){
         drawSquare(x,r,c,sq);
         const p=ob[r][c];
-        if(p&&!(r===r0&&(c===4||c===(ks?7:0))))x.drawImage(PIM[p],c*sq,r*sq,sq,sq);
+        if(p&&!(r===r0&&(c===f[1]||c===(ks?7:0))))x.drawImage(PIM[p],c*sq,r*sq,sq,sq);
       }
       const tp=(img,A,D)=>{
         if(u<.5){const g=ease(u/.5);glitchPiece(x,img,A[0],A[1],sq,g,1-g,R);}
@@ -949,7 +956,7 @@ function sfMsg(e){
   if(SF.busy&&l.startsWith('info')){const m=l.match(/ multipv (\d+) .* pv (\S+)/);if(m)SF.mp[+m[1]]=m[2];}
   else if(l.startsWith('bestmove')){
     SF.busy=false;const stale=SF.stopping||SF.gen!==GEN;SF.stopping=false;
-    if(stale){if(SF.want){SF.want=false;if(!over&&cur().turn==='b')sfGo();}return;}
+    if(stale){if(SF.want){SF.want=false;if(!over&&cur().turn===cpu)sfGo();}return;}
     let m=l.split(' ')[1];
     if(SF.elo<SF.min&&Math.random()<Math.min(.9,(SF.min-SF.elo)/600)){
       const ks=Object.keys(SF.mp).map(Number).filter(k=>k>1);
@@ -970,9 +977,9 @@ function sfGo(){
 }
 function sfPlay(m){
   const pos=cur();
-  if(over||pos.turn!=='b')return;
+  if(over||pos.turn!==cpu)return;
   const fc=FL.indexOf((m||'')[0]),fr=8-+(m||'')[1],tc=FL.indexOf((m||'')[2]),tr=8-+(m||'')[3];
-  if(fc<0||tc<0||!pos.b[fr]||!pos.b[fr][fc]||pos.b[fr][fc][0]!=='b'||!has(legal(pos,fr,fc),tr,tc)){botMoveBuiltin();return;}
+  if(fc<0||tc<0||!pos.b[fr]||!pos.b[fr][fc]||pos.b[fr][fc][0]!==cpu||!has(legal(pos,fr,fc),tr,tc)){botMoveBuiltin();return;}
   play(fr,fc,tr,tc,m[4]?m[4].toUpperCase():undefined);
 }
 function sfCancel(){
@@ -991,7 +998,7 @@ sfEl('elo').oninput=e=>{
 };
 function botMove(){
   const pos=cur();
-  if(over||pos.turn!=='b')return;
+  if(over||pos.turn!==cpu)return;
   if(SF.state==='ready')sfGo();
   else if(SF.state==='loading')SF.waiting=true;
   else if(SF.state==='idle'){SF.waiting=true;sfLoad();}
@@ -1009,10 +1016,10 @@ function soon(t,x){openModal('<h2>'+t+'</h2><p>'+x+'</p><p class="note">Placehol
 function pgn(){
   const d=new Date(),dt=d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');
   let res='*';
-  if(over)res=/#$/.test(S[S.length-1]||'')?(S.length%2?'1-0':'0-1'):'1/2-1/2';
+  if(end)res=end.winner?(end.winner==='w'?'1-0':'0-1'):'1/2-1/2';
   const mv=[];for(let i=0;i<S.length;i+=2)mv.push((i/2+1)+'. '+S[i]+(S[i+1]?' '+S[i+1]:''));
   const body=(mv.join(' ')+' '+res).trim().replace(/(.{1,78})(\s|$)/g,'$1\n').trim();
-  return '[Event "Casual game"]\n[Site "?"]\n[Date "'+dt+'"]\n[White "'+(bot?'Player':'Player 1')+'"]\n[Black "'+(bot?'Stockfish 18 ('+eloLabel()+')':'Player 2')+'"]\n[Result "'+res+'"]\n\n'+body+'\n';
+  return '[Event "Casual game"]\n[Site "?"]\n[Date "'+dt+'"]\n[White "'+(bot?(cpu==='w'?'Stockfish 18 ('+eloLabel()+')':'Player'):'Player 1')+'"]\n[Black "'+(bot?(cpu==='w'?'Player':'Stockfish 18 ('+eloLabel()+')'):'Player 2')+'"]\n[Result "'+res+'"]\n\n'+body+'\n';
 }
 function openPgn(){
   closeSide();
@@ -1070,7 +1077,7 @@ function cinematic(ob,f,t,done){
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
   const sq=W/8,k=sq/65,bp=ob[f[0]][f[1]],vic=ob[t[0]][t[1]];
   const bx=(f[1]+.5)*sq,by=(f[0]+.5)*sq,vx=(t[1]+.5)*sq,vy=(t[0]+.5)*sq;
-  const ang=Math.atan2(vy-by,vx-bx),fl=Math.cos(ang)<0?-1:1,T=3,SH=1.3,IM=1.62,vname=(FL[t[1]]+(8-t[0])).toUpperCase();
+  const ang=Math.atan2(vy-by,vx-bx),fl=Math.cos(ang)<0?-1:1,T=3,SH=1.3,IM=1.62,vname=(B.classList.contains('flip')?FL[7-t[1]]+(1+t[0]):FL[t[1]]+(8-t[0])).toUpperCase();
   let parts=null,raf,last=performance.now(),st=last,ended=false;
   if(ghost)ghost.style.display='none';
   phonk();
@@ -1180,8 +1187,8 @@ document.getElementById('undo').onclick=()=>{
   if(net)return;
   skipCine();cancelPromo();clearTimeout(botT);sfCancel();pre=null;
   const pop=()=>{P.pop();S.pop();L.pop();U.pop();GEN++;};
-  if(P.length>1){pop();if(bot&&cur().turn==='b'&&P.length>1)pop();}
-  V=P.length-1;sel=null;dests=[];over=false;hl.clear();arrows.clear();render();
+  if(P.length>1){pop();if(bot&&cur().turn===cpu&&P.length>1)pop();}
+  V=P.length-1;sel=null;dests=[];over=false;end=null;hl.clear();arrows.clear();render();
 };
 init();
 applySettings();

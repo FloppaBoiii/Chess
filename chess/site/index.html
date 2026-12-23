@@ -41,7 +41,7 @@
 <div id="game">
   <div id="players"><div class="pl top"><span class="pa"></span><span><b>Stockfish</b><small>Elo 1600</small></span></div><div class="pl bot"><span class="pa"></span><span><b>Guest</b><small>You</small></span></div></div>
   <div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 8 8"></svg><canvas id="cine"></canvas><div id="promo"></div></div>
-  <div id="panel"><div id="nav"><button data-n="start" title="Start">⏮</button><button data-n="back" title="Back">◀</button><button data-n="fwd" title="Forward">▶</button><button data-n="end" title="Latest">⏭</button></div><div id="moves"></div><div id="acts"><button id="undo">Undo</button><button id="new">New game</button></div></div>
+  <div id="panel"><div id="nav"><button data-n="start" title="Start">⏮</button><button data-n="back" title="Back">◀</button><button data-n="fwd" title="Forward">▶</button><button data-n="end" title="Latest">⏭</button></div><div id="moves"></div><div id="acts"><button id="undo">Undo</button><button id="new">New game</button></div><div id="offers"><button id="resign">Resign</button><button id="draw">Offer draw</button></div><div id="note" role="status"></div></div>
 </div>
 <div class="row"><button id="mode"></button><button id="snd">Sound: on</button><button id="fx">Effects: on</button></div>
 <small>Engine: Stockfish 18 lite (single-thread WASM) via Stockfish.js. © the Stockfish developers and Chess.com, GPLv3, <a href="https://stockfishchess.org" target="_blank" rel="noopener">stockfishchess.org</a> · <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">engine source</a></small>
@@ -53,5 +53,8 @@
 <script src="app.js"></script>
 <script src="online.js"></script>
 <script src="extras.js"></script>
+<script src="lobby.js"></script>
+<script src="result.js"></script>
+<script src="actions.js"></script>
 </body>
 </html>
