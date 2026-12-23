@@ -1,23 +1,93 @@
 // Online 1v1: one room per invite link.
 (() => {
-  function join(room){
+  const card=document.createElement('div');
+  card.id='waiting';card.hidden=true;
+  document.getElementById('wrap').appendChild(card);
+  const back=document.createElement('button');
+  back.id='rejoin';back.hidden=true;document.body.appendChild(back);
+  let backTimer;
+  const saved=()=>{try{return JSON.parse(localStorage.getItem('leftSeat'))||{};}catch(e){return {};}};
+  const save=(room,token)=>{try{localStorage.setItem('leftSeat',JSON.stringify({room,token}));}catch(e){}};
+  const stopBack=()=>{clearInterval(backTimer);back.hidden=true;};
+  function offerReturn(room){
+    const until=Date.now()+15000;
+    const tick=()=>{
+      const s=Math.ceil((until-Date.now())/1000);
+      if(s<=0){stopBack();return;}
+      back.textContent='You left your online game. Return within '+s+'s';
+    };
+    stopBack();back.hidden=false;tick();backTimer=setInterval(tick,250);
+    back.onclick=()=>{window.closeLobby?.();join(room);};
+  }
+  function showWaiting(color){
+    if(!card.hidden)return;
+    card.innerHTML='<div class="rs"><button class="rs-x" aria-label="Close">&times;</button><h2>Waiting for your opponent</h2><p>You’re in the game as <b>'+(color==='w'?'White':'Black')+'</b>. Send this link to your friend:</p><input readonly aria-label="Invite link"><button class="rs-re">Copy link</button></div>';
+    const t=card.querySelector('input'),c=card.querySelector('.rs-re');
+    t.value=location.href;card.hidden=false;
+    card.querySelector('.rs-x').onclick=()=>card.classList.add('closed');
+    c.onclick=async()=>{t.select();try{await navigator.clipboard.writeText(t.value);c.textContent='Copied!';}catch(e){c.textContent='Select the link and copy it';}};
+  }
+  function findMatch(){
+    skipCine();leaveOnline();stopBack();
+    let ws,done=false;
+    const me={
+      color:'-',searching:true,
+      ready:()=>false,send:()=>{},act:()=>{},
+      status:()=>'Looking for an opponent…',
+      close:()=>{done=true;ws.close();card.hidden=true;}
+    };
+    function connect(){
+      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/match');
+      ws.onmessage=e=>{
+        const m=JSON.parse(e.data);
+        if(net===me&&m.t==='match'){done=true;join(m.room,true);}
+      };
+      ws.onclose=()=>{if(!done)setTimeout(()=>{if(net===me&&!done)connect();},2000);};
+    }
+    net=me;bot=false;init();connect();
+    document.getElementById('mode').textContent='Mode: online';
+    card.innerHTML='<div class="rs"><h2>Looking for an opponent</h2><p>You’ll be paired with the next player who presses Start game.</p><button class="rs-re">Cancel</button></div>';
+    card.classList.remove('closed');card.hidden=false;
+    card.querySelector('button').onclick=()=>{leaveOnline();init();location.hash='online';};
+  }
+  window.findMatch=findMatch;
+  window.playFriend=()=>{
+    if(net&&!over&&!net.random&&!net.searching){card.classList.remove('closed');return;}
+    join(crypto.randomUUID().slice(0,8));
+  };
+  function join(room,random){
     skipCine();leaveOnline();
     let token;
     try{token=sessionStorage.getItem('seat-'+room);}catch(e){}
-    token=token||crypto.randomUUID();
+    const old=saved();
+    token=token||(old.room===room&&old.token)||crypto.randomUUID();
+    stopBack();card.hidden=true;card.classList.remove('closed');
     try{sessionStorage.setItem('seat-'+room,token);}catch(e){}
-    let ws,closed=false,open=false,peers=0,full=false;
+    let ws,closed=false,open=false,peers=0,full=false,joined=false,deadline=0,ticker;
+    const playingOn=()=>joined&&!over;
+    const onHide=()=>{if(playingOn())save(room,token);};
+    addEventListener('pagehide',onHide);
     const me={
-      color:'-',
+      color:'-',random,
       ready:()=>open&&peers===2,
       act:o=>{if(open)ws.send(JSON.stringify(o));},
       send:uci=>{if(open)ws.send(JSON.stringify({uci}));},
-      close:()=>{closed=true;ws.close();},
+      close:()=>{
+        const live=playingOn();
+        if(live){save(room,token);offerReturn(room);}
+        closed=true;ws.close();clearInterval(ticker);card.hidden=true;
+        removeEventListener('pagehide',onHide);
+      },
       status:(pos,chk)=>{
         if(full)return 'This game already has two players.';
-        if(!open)return 'Connecting…';
-        if(peers<2)return 'Waiting for your opponent…';
-        return (pos.turn===me.color?'Your move':'Opponent’s move')+(chk?' — check!':'');
+        if(!open)return 'Connecting to the game…';
+        const you='You’re '+(me.color==='w'?'White':'Black')+'. ';
+        if(!joined)return you+'Waiting for your opponent to join…';
+        if(peers<2){
+          const s=Math.ceil((deadline-Date.now())/1000);
+          return 'Opponent left. You win in '+Math.max(0,s)+'s unless they return.';
+        }
+        return you+(pos.turn===me.color?'Your move':'Opponent’s move')+(chk?' — check!':'');
       }
     };
     function replay(moves){
@@ -36,7 +106,20 @@
         if(net!==me)return;
         const m=JSON.parse(e.data);
         if(m.t==='full'){full=closed=true;}
-        else if(m.t==='peers')peers=m.n;
+        else if(m.t==='peers'){
+          const was=peers,first=!joined&&m.joined;
+          peers=m.n;joined=m.joined;
+          clearInterval(ticker);
+          if(m.left!=null){
+            deadline=Date.now()+m.left;
+            ticker=setInterval(()=>{if(!over&&net===me)document.getElementById('status').textContent=me.status(cur(),false);},250);
+          }
+          if(joined){
+            card.hidden=true;
+            if(first&&!over)note('You’re both in. White moves first.');
+            else if(was<2&&peers===2&&!over)note('Your opponent is back.');
+          }else if(!random)showWaiting(me.color);
+        }
         else if(m.t==='state'){
           open=true;me.color=m.color;
           B.classList.toggle('flip',m.color==='b');
@@ -57,6 +140,8 @@
       };
     }
     net=me;bot=false;init();connect();
+    // A random opponent who never arrives: go back to the queue.
+    if(random)setTimeout(()=>{if(net===me&&!joined)findMatch();},10000);
     document.getElementById('mode').textContent='Mode: online';
     document.getElementById('nv-2p').classList.remove('on');
     history.replaceState(null,'','?room='+room);
@@ -64,13 +149,7 @@
   document.getElementById('nv-online').onclick=()=>{
     closeSide();
     if(!net)join(crypto.randomUUID().slice(0,8));
-    openModal('<h2>Online 1v1</h2><p>Send this link to your friend:</p><textarea id="inv" readonly rows="2"></textarea><div class="mrow"><button id="invC">Copy link</button><span id="invM"></span></div>');
-    const t=document.getElementById('inv');t.value=location.href;
-    document.getElementById('invC').onclick=async()=>{
-      t.select();
-      try{await navigator.clipboard.writeText(t.value);document.getElementById('invM').textContent='Copied!';}
-      catch(e){document.getElementById('invM').textContent='Select the link and copy it.';}
-    };
+    else card.classList.remove('closed');
   };
   const room=new URLSearchParams(location.search).get('room');
   if(room&&/^[0-9a-f]{8}$/.test(room))join(room);

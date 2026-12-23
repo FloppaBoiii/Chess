@@ -1,7 +1,7 @@
 // Setup pages: #bots and #online. Load last.
 (() => {
   const $ = id => document.getElementById(id);
-  const app = $('app'), invite = $('nv-online').onclick;
+  const app = $('app');
   const box = document.createElement('section');
   box.id = 'lobby'; box.hidden = true;
   $('game').appendChild(box);
@@ -66,9 +66,8 @@
       go.textContent = go.disabled ? 'Coming soon' : 'Start game';
     };
     box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { time = b.dataset.c; list.open = false; set(); });
-    const link = () => { close(); if (net && over) leaveOnline(); cpu = 'b'; invite(); };
-    go.onclick = link;
-    $('lb-friend').onclick = link;
+    go.onclick = () => { close(); cpu = 'b'; findMatch(); };
+    $('lb-friend').onclick = () => { close(); cpu = 'b'; playFriend(); };
     set();
   }
 

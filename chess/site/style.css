@@ -406,3 +406,15 @@ input[type=range]::-moz-range-track{background:transparent}
 #note{padding:0 8px;text-align:center;font-size:.85rem}
 #note:not(:empty){padding-bottom:8px}
 #note button{margin:6px 3px 0;padding:4px 10px}
+
+/* Play menu sits above the board */
+#side{z-index:40}
+
+/* online: waiting card and return button */
+#waiting{position:absolute;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#waiting[hidden],#waiting.closed{display:none}
+#waiting input{width:100%;box-sizing:border-box;margin-bottom:8px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:#0c120c;color:var(--fg);font:inherit;font-size:.85rem}
+#waiting p{font-size:.9rem}
+#waiting .rs-re{width:100%}
+#rejoin{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:55;background:#46603a;color:#fff;border-color:#a9d884;width:max-content;max-width:92vw}
+#rejoin[hidden]{display:none}

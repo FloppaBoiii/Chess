@@ -67,7 +67,7 @@
   // ----- Game history button -----
   // Put a saved game back on the board.
   function open(g) {
-    closeModal(); skipCine(); cancelDrag();
+    closeModal(); leaveOnline(); skipCine(); cancelDrag();
     bot = g.mode === 'cpu'; started = true; window.closeLobby?.();
     if (bot) { SF.elo = g.elo; cpu = g.cpu || 'b'; }
     init(); // clean board

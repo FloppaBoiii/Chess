@@ -1010,7 +1010,7 @@ const modalOpen=()=>!sfEl('modal').hidden;
 function openModal(html){sfEl('mbody').innerHTML=html;sfEl('modal').hidden=false;}
 function closeModal(){sfEl('modal').hidden=true;}
 function closeSide(){sfEl('side').classList.remove('open');}
-function sideSync(){sfEl('nv-cpu').classList.toggle('on',bot);sfEl('nv-2p').classList.toggle('on',!bot);}
+function sideSync(){sfEl('nv-cpu').classList.toggle('on',bot);sfEl('nv-2p').classList.toggle('on',!bot&&!net);sfEl('nv-online').classList.toggle('on',!!net);}
 function setMode(b){closeSide();if(bot===b&&!net)return;leaveOnline();skipCine();bot=b;init();}
 function soon(t,x){openModal('<h2>'+t+'</h2><p>'+x+'</p><p class="note">Placeholder: this arrives in a later update.</p>');}
 function pgn(){
