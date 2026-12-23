@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../site/rules.js';
-const { FL, startPos, mv, legal } = globalThis.Rules;
+const { FL, startPos, mv, legal, ending } = globalThis.Rules;
 
 function isLegal(moves, uci) {
   if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return false;
@@ -33,25 +33,57 @@ export class Room extends DurableObject {
       for (const old of this.ctx.getWebSockets(color)) old.close(1000, 'replaced');
       this.ctx.acceptWebSocket(server, [color]);
       const moves = (await this.ctx.storage.get('moves')) || [];
-      server.send(JSON.stringify({ t: 'state', color, moves }));
+      const end = await this.ctx.storage.get('end'), offer = await this.ctx.storage.get('offer');
+      server.send(JSON.stringify({ t: 'state', color, moves, end, offer }));
       this.presence();
     }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws, message) {
-    let uci;
-    try { uci = JSON.parse(message).uci; } catch { return; }
+    let msg;
+    try { msg = JSON.parse(message); } catch { return; }
+    if (!msg) return;
     const color = this.ctx.getTags(ws)[0];
     const moves = (await this.ctx.storage.get('moves')) || [];
-    if ('wb'[moves.length % 2] !== color || !isLegal(moves, uci)) {
+    const end = await this.ctx.storage.get('end');
+    if (msg.resign || msg.draw) return this.offer(ws, color, msg, moves, end);
+    const uci = msg.uci;
+    if (end || 'wb'[moves.length % 2] !== color || !isLegal(moves, uci)) {
       ws.send(JSON.stringify({ t: 'state', color, moves })); // resync
       return;
     }
     moves.push(uci);
     await this.ctx.storage.put('moves', moves);
+    await this.ctx.storage.delete('offer');
+    const list = [startPos()];
+    for (const u of moves) list.push(mv(list.at(-1), 8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase()));
+    const over = ending(list);
+    if (over) await this.ctx.storage.put('end', over);
     for (const other of this.ctx.getWebSockets()) {
       if (other !== ws) other.send(JSON.stringify({ t: 'move', uci }));
+    }
+  }
+
+  // Resignations and draw offers.
+  async offer(ws, color, msg, moves, end) {
+    if (end || !moves.length) return;
+    const others = this.ctx.getWebSockets().filter(s => s !== ws);
+    const offer = await this.ctx.storage.get('offer');
+    const theirs = offer && offer !== color;
+    let result;
+    if (msg.resign) result = { winner: color === 'w' ? 'b' : 'w', reason: 'resignation' };
+    else if (theirs && (msg.draw === 'accept' || msg.draw === 'offer')) result = { winner: null, reason: 'agreement' };
+    else if (msg.draw === 'offer') {
+      await this.ctx.storage.put('offer', color);
+      for (const s of others) s.send(JSON.stringify({ t: 'offer' }));
+    } else if (msg.draw === 'decline' && theirs) {
+      await this.ctx.storage.delete('offer');
+      for (const s of others) s.send(JSON.stringify({ t: 'declined' }));
+    }
+    if (result) {
+      await this.ctx.storage.put('end', result);
+      for (const s of this.ctx.getWebSockets()) s.send(JSON.stringify({ t: 'end', end: result }));
     }
   }
 
