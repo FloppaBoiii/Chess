@@ -63,14 +63,17 @@
     home.querySelector('#home-menu').append(
       button('Play bots', go('bots')), button('Play online', go('online')),
       button('2 players, one screen', () => { window.closeLobby(); leaveOnline(); bot = false; skipCine(); init(); }),
-      button('Game history', go('history')), button('Profile', go('profile')));
+      button('Friends', go('social')), button('Game history', go('history')), button('Profile', go('profile')));
     draw();
     timer = setInterval(draw, 500);
   };
 
-  // Home entry in the side menu.
-  const nav = button('⌂  Home', () => { closeSide(); leaving = true; if (net) window.leaveGame(); else location.hash = 'home'; }, 'nav');
-  nav.id = 'nv-home';
-  $('playmenu').before(nav);
+  // The knight logo at the top of the side menu goes home.
+  const logo = document.querySelector('#side .brand');
+  logo.setAttribute('role', 'button');
+  logo.setAttribute('aria-label', 'Home');
+  logo.tabIndex = 0;
+  logo.onclick = () => { closeSide(); if (net) window.leaveGame(); else { leaving = true; location.hash = 'home'; } };
+  logo.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logo.click(); } };
   window.PAGES['#home'] = () => {};
 })();

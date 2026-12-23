@@ -513,3 +513,22 @@ html[data-nav=leave]::view-transition-new(root){animation:none;mix-blend-mode:no
 html[data-nav=go]::view-transition-new(root){animation:slide-in .28s ease-out both}
 @keyframes slide-away{to{transform:translateX(100%)}}
 @keyframes slide-in{from{opacity:0;transform:translateX(24px)}}
+
+/* logo doubles as the home button */
+#side .brand{cursor:pointer}
+
+/* friends page */
+#lobby:has(#so-list){max-height:max(var(--bs),420px);overflow-y:auto}
+#so-add{display:flex;gap:6px}
+#so-add input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0c120c;color:var(--fg);font:inherit;font-size:16px}
+#so-code{user-select:all;font-size:1.05rem;letter-spacing:.06em}
+#so-list h3{margin:8px 0 4px;font-size:1rem}
+.so-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.so-row .pa{width:32px;height:32px}
+.so-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-row button{padding:6px 10px}
+.so-row button:disabled{opacity:.45}
+.so-row .dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#7fc04a}
+.so-row .dot.off{background:#8a8f86}
+#so-invite{position:fixed;z-index:58;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:8px;align-items:center;width:max-content;max-width:94vw;padding:10px 12px;border-radius:14px;background:#141d13;color:#e8ead9;border:1px solid #a9d884}
+#so-invite[hidden]{display:none}
