@@ -484,3 +484,6 @@ input[type=range]::-moz-range-track{background:transparent}
 .gh button:last-child{flex:none;width:44px;padding:0}
 #main .pl[data-clock]::after{content:attr(data-clock);font-variant-numeric:tabular-nums}
 #main .pl.low::after{color:#ff8d7a}
+.pa.has{background-size:cover!important}
+#lobby input[type=file],.look input[type=file]{max-width:100%;font:inherit;font-size:.85rem}
+@media (max-width:860px){#main .pl .pa.has{display:block;width:36px;height:36px}}

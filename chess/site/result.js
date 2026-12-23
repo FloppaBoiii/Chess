@@ -15,11 +15,12 @@
   }
   const hide = () => { clearTimeout(timer); card.hidden = true; };
 
+  const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); // names come from other players
   function show() {
     if (!over) return;
     if (cine) { timer = setTimeout(show, 200); return; } // let the cutscene finish
     const { winner, reason } = end, mate = reason === 'checkmate';
-    const me = mySide(), name = net ? 'your opponent' : bot ? 'Stockfish' : 'your friend';
+    const me = mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? 'Stockfish' : 'your friend';
     const color = winner === 'w' ? 'White' : 'Black';
     const title = !winner ? 'It’s a draw' : !me ? color + ' wins!' : winner === me ? 'You beat ' + name + '!' : 'You lost to ' + name;
     const line = !winner ? 'Nobody takes this one. Go again?' : me && winner !== me ? 'Tough one. Ready for another try?' : 'Nice game. Ready for another?';

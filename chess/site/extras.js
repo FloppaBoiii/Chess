@@ -57,14 +57,22 @@
     box.querySelector(`.${p} b`).textContent = name;
     box.querySelector(`.${p} small`).textContent = sub;
   };
+  const picture = (p, pic) => {
+    const el = box.querySelector(`.${p} .pa`), ok = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic || '');
+    el.classList.toggle('has', ok);
+    el.style.backgroundImage = ok ? `url("${pic}")` : '';
+  };
   const update = () => {
     const me = $('#nv-acct .who b')?.textContent || 'Guest';
     const flipped = $('#board')?.classList.contains('flip');
     const mine = flipped ? 'Black' : 'White', theirs = flipped ? 'White' : 'Black';
-    if ($('#nv-online.on')) { set('top', 'Opponent', theirs); set('bot', me, mine); }
+    const online = $('#nv-online.on'), two = $('#nv-2p.on'), opp = (online && net?.opp) || {};
+    picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
+    if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }
     else { set('top', 'Stockfish', 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
   };
+  window.updateCards = update;
   const watch = new MutationObserver(update);
   ['#side', '#board'].forEach(s => $(s) && watch.observe($(s), {subtree: s === '#side', childList: s === '#side', characterData: s === '#side', attributes: true, attributeFilter: ['class']}));
   update();

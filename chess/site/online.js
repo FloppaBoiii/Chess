@@ -107,6 +107,7 @@
         const m=JSON.parse(e.data);
         if(m.clock){me.tc=m.clock.tc;showClock(m.clock,me);}
         if(m.t==='clock')return;
+        if(m.t==='peers'){me.opp=m.players?.[me.color==='w'?'b':'w'];window.updateCards?.();}
         if(m.t==='full'){full=closed=true;}
         else if(m.t==='peers'){
           const was=peers,first=!joined&&m.joined;
@@ -123,7 +124,7 @@
           }else if(!random)showWaiting(me.color);
         }
         else if(m.t==='state'){
-          open=true;me.color=m.color;
+          open=true;me.color=m.color;me.act({profile:window.myProfile()});
           B.classList.toggle('flip',m.color==='b');
           replay(m.moves);
           if(m.end)finishGame(m.end);
