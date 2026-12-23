@@ -67,6 +67,10 @@
     const flipped = $('#board')?.classList.contains('flip');
     const mine = flipped ? 'Black' : 'White', theirs = flipped ? 'White' : 'Black';
     const online = $('#nv-online.on'), two = $('#nv-2p.on'), opp = (online && net?.opp) || {};
+    // Dot: green while connected. Off-line games are always green.
+    const off = (p, v) => box.querySelector('.' + p).classList.toggle('off', v);
+    off('bot', !!online && !net?.on?.length);
+    off('top', !!online && !net?.on?.includes(net.color === 'w' ? 'b' : 'w'));
     picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
     if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }

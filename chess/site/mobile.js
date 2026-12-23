@@ -27,21 +27,8 @@
   new MutationObserver(() => $('m-resign').innerHTML = $('resign').textContent === 'Resign'
     ? icon('M5 21V4h13l-3 4.5 3 4.5H5') : 'Sure?').observe($('resign'), { childList: true });
 
-  // Top left: the menu on setup pages, exit during a game. Leaving a live online game needs a second tap.
-  let armed;
-  tap('m-exit', () => {
-    if (setup) return side.classList.add('open');
-    if (net) {
-      if (net.ready() && !over && !armed) {
-        note('Tap exit again to leave. You have 15s to return.');
-        armed = setTimeout(() => armed = null, 3000);
-        return;
-      }
-      clearTimeout(armed); armed = null;
-      leaveOnline(); skipCine(); init();
-      location.hash = 'online';
-    } else location.hash = 'bots';
-  });
+  // Top left: the menu on setup pages, leave during a game.
+  tap('m-exit', () => setup ? side.classList.add('open') : window.leaveGame());
   sheet.addEventListener('click', e => {
     e.stopPropagation();
     const id = e.target.dataset.do;

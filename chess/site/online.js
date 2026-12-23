@@ -7,7 +7,13 @@
   back.id='rejoin';back.hidden=true;document.body.appendChild(back);
   let backTimer;
   const saved=()=>{try{return JSON.parse(localStorage.getItem('leftSeat'))||{};}catch(e){return {};}};
-  const save=(room,token)=>{try{localStorage.setItem('leftSeat',JSON.stringify({room,token}));}catch(e){}};
+  const save=(room,token,joined,left=true)=>{try{localStorage.setItem('leftSeat',JSON.stringify({room,token,joined,left,at:Date.now()}));}catch(e){}};
+  const forget=room=>{try{if(saved().room===room)localStorage.removeItem('leftSeat');}catch(e){}};
+  // The game you can still get back into. Once both have joined, the server allows 15s.
+  window.savedGame=()=>{
+    const g=saved(),ms=(g.joined?15000:600000)-(Date.now()-g.at);
+    return g.room&&ms>0?{room:g.room,joined:g.joined,ms}:null;
+  };
   const stopBack=()=>{clearInterval(backTimer);back.hidden=true;};
   function offerReturn(room){
     const until=Date.now()+15000;
@@ -51,6 +57,7 @@
     card.querySelector('button').onclick=()=>{leaveOnline();init();location.hash='online';};
   }
   window.findMatch=findMatch;
+  window.rejoin=room=>{window.closeLobby?.();join(room);};
   window.playFriend=(tc=0)=>{
     if(net&&!over&&!net.random&&!net.searching&&net.tc===tc){card.classList.remove('closed');return;}
     join(crypto.randomUUID().slice(0,8),false,tc);
@@ -60,12 +67,22 @@
     let token;
     try{token=sessionStorage.getItem('seat-'+room);}catch(e){}
     const old=saved();
-    token=token||(old.room===room&&old.token)||crypto.randomUUID();
+    token=token||(old.room===room&&(old.left||Date.now()-old.at>5000)&&old.token)||crypto.randomUUID();
     stopBack();card.hidden=true;card.classList.remove('closed');
     try{sessionStorage.setItem('seat-'+room,token);}catch(e){}
     let ws,closed=false,open=false,peers=0,full=false,joined=false,deadline=0,ticker;
     const playingOn=()=>joined&&!over;
-    const onHide=()=>{if(playingOn())save(room,token);};
+    const alive=()=>!over&&!full&&me.color!=='-';
+    const onHide=()=>{if(alive())save(room,token,joined);};
+    const beat=setInterval(()=>{
+      if(net!==me){clearInterval(beat);return;}
+      if(over)forget(room);else if(alive()&&open)save(room,token,joined,false);
+    },1000);
+    const onShow=()=>{ // back from another app: reconnect at once
+      if(!document.hidden&&!closed&&ws.readyState>1){clearTimeout(retry);connect();}
+    };
+    let retry;
+    document.addEventListener('visibilitychange',onShow);
     addEventListener('pagehide',onHide);
     const me={
       color:'-',random,tc,
@@ -74,7 +91,9 @@
       send:uci=>{if(open)ws.send(JSON.stringify({uci}));},
       close:()=>{
         const live=playingOn();
-        if(live){save(room,token);offerReturn(room);}
+        if(alive())save(room,token,joined);
+        if(live)offerReturn(room);
+        clearInterval(beat);document.removeEventListener('visibilitychange',onShow);
         closed=true;ws.close();clearInterval(ticker);card.hidden=true;
         removeEventListener('pagehide',onHide);
       },
@@ -107,7 +126,7 @@
         const m=JSON.parse(e.data);
         if(m.clock){me.tc=m.clock.tc;showClock(m.clock,me);}
         if(m.t==='clock')return;
-        if(m.t==='peers'){me.opp=m.players?.[me.color==='w'?'b':'w'];window.updateCards?.();}
+        if(m.t==='peers'){me.opp=m.players?.[me.color==='w'?'b':'w'];me.on=m.on;window.updateCards?.();}
         if(m.t==='full'){full=closed=true;}
         else if(m.t==='peers'){
           const was=peers,first=!joined&&m.joined;
@@ -124,7 +143,7 @@
           }else if(!random)showWaiting(me.color);
         }
         else if(m.t==='state'){
-          open=true;me.color=m.color;me.act({profile:window.myProfile()});
+          open=true;me.color=m.color;window.updateCards?.();me.act({profile:window.myProfile()});
           B.classList.toggle('flip',m.color==='b');
           replay(m.moves);
           if(m.end)finishGame(m.end);
@@ -139,7 +158,8 @@
         open=false;
         if(net!==me)return;
         render();
-        if(!closed)setTimeout(()=>{if(net===me)connect();},2000);
+        me.on=[];window.updateCards?.();
+        if(!closed)retry=setTimeout(()=>{if(net===me&&ws.readyState>1)connect();},2000);
       };
     }
     net=me;bot=false;init();connect();

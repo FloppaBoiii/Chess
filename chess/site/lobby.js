@@ -75,12 +75,13 @@
     const page = { '#bots': bots, '#online': online, ...window.PAGES }[location.hash];
     app.classList.toggle('lobby', !!page);
     box.hidden = !page;
+    window.showHome?.(location.hash === '#home');
     setup = !!page;
     if (page) page(box);
     render();
     dispatchEvent(new Event('resize'));
   }
-  function close() { history.replaceState(null, '', location.pathname + location.search); route(); }
+  function close() { history.replaceState(null, '', location.pathname + location.search); setup = false; window.transition(route); }
   const go = hash => () => {
     closeSide(); $('playmenu').classList.remove('open'); document.activeElement.blur();
     if (location.hash === hash) route(); else location.hash = hash;
@@ -88,8 +89,8 @@
   $('nv-cpu').onclick = go('#bots');
   $('nv-online').onclick = go('#online');
   $('nv-2p').addEventListener('click', close);
-  addEventListener('hashchange', route);
+  addEventListener('hashchange', () => window.transition(route));
   window.closeLobby = close;
-  if (!location.hash && !net) history.replaceState(null, '', location.pathname + location.search + '#bots');
+  if (!location.hash && !net) history.replaceState(null, '', location.pathname + location.search + '#home');
   route();
 })();
