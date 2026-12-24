@@ -46,6 +46,7 @@
     const game = {
       id, started, updated: Date.now(),
       mode: net ? 'online' : bot ? 'cpu' : '2p',
+      opp: net?.opp?.name, me: mySide(),
       elo: bot ? SF.elo : null,
       cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)

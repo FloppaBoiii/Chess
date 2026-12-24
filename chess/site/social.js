@@ -27,6 +27,8 @@
     drawThread();
     $('nv-social').classList.toggle('unread', !!data.unread.length);
     challenge();
+    dispatchEvent(new Event('social'));
+    return data;
   }
   function start() {
     if (!id) {
@@ -114,6 +116,7 @@
     list.replaceChildren(...rows);
   }
 
+  window.social = { start, sync, invite, data: () => data };
   window.PAGES['#social'] = box => {
     box.innerHTML = `<h2>Friends</h2><p>Your friend code: <b id="so-code">…</b> <button id="so-copy">Copy</button></p>
       <div id="so-add"><input id="so-input" maxlength="8" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="off"><button id="so-go">Add</button></div>

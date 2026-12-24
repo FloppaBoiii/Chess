@@ -11,7 +11,7 @@
       <button id="m-draw" aria-label="Offer draw">½</button></div>
     <div class="m-pill"><button id="m-prev" aria-label="Previous move">${icon('M15 5l-7 7 7 7')}</button>
       <button id="m-next" aria-label="Next move">${icon('M9 5l7 7-7 7')}</button></div>`;
-  sheet.innerHTML = `<button data-do="back">Back to game</button><button data-do="new">New game</button><button data-do="undo">Undo move</button>
+  sheet.innerHTML = `<button data-do="back">Back to game</button><button data-do="chat">Live chat <i class="badge" hidden></i></button><button data-do="new">New game</button><button data-do="undo">Undo move</button>
     <button data-do="nv-set">Settings</button><button data-do="nv-pgn">Export PGN</button>
     <small>Engine: <a href="https://stockfishchess.org">Stockfish 18</a> via Stockfish.js, GPLv3</small>`;
   document.body.append(top, bar, sheet);
@@ -28,13 +28,13 @@
     ? icon('M5 21V4h13l-3 4.5 3 4.5H5') : 'Sure?').observe($('resign'), { childList: true });
 
   // Top left: the menu on setup pages, leave during a game.
-  tap('m-exit', () => setup ? side.classList.add('open') : window.leaveGame());
+  tap('m-exit', () => setup ? (location.hash = 'home') : window.leaveGame());
   sheet.addEventListener('click', e => {
     e.stopPropagation();
     const id = e.target.dataset.do;
     if (!id) return;
     sheet.hidden = true;
-    if (id === 'back') window.closeLobby(); else $(id)?.click();
+    if (id === 'chat') window.openChat(); else if (id === 'back') window.closeLobby(); else $(id)?.click();
   });
   // Tapping elsewhere closes the menu and the sheet.
   document.addEventListener('click', e => {
@@ -50,8 +50,10 @@
     $('m-exit').innerHTML = setup ? icon('M4 6h16M4 12h16M4 18h16') : exitIcon;
     $('m-exit').setAttribute('aria-label', setup ? 'Menu' : 'Exit');
     const show = (d, on) => sheet.querySelector(`[data-do="${d}"]`).hidden = !on;
-    show('back', setup && U.length && !over); show('new', !setup); show('undo', !setup && !net);
+    show('back', setup && U.length && !over); show('new', !setup); show('chat', !setup && !!net && !net.watching); show('undo', !setup && !net);
   };
+  $('m-more').insertAdjacentHTML('beforeend', '<i class="badge" hidden></i>');
+  window.chatBadge = n => document.querySelectorAll('.badge').forEach(b => { b.textContent = n; b.hidden = !n; });
   const base = render;
   render = function () { base(); sync(); };
   sync();

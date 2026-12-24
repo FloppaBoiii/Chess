@@ -6,13 +6,24 @@
   chat.innerHTML = '<div class="msgs" aria-live="polite"></div><div class="say"><input maxlength="200" placeholder="Say something" aria-label="Chat message"><button>Send</button></div>';
   document.getElementById('game').after(chat);
   const log = chat.querySelector('.msgs'), input = chat.querySelector('input');
-  window.addChat = (line, mine) => {
+  let unread = 0;
+  const badge = () => window.chatBadge?.(unread);
+  window.openChat = () => { document.body.classList.add('chat-open'); unread = 0; badge(); log.scrollTop = log.scrollHeight; };
+  const shut = el('button', '‹ Back to game');
+  shut.className = 'shut';
+  shut.onclick = () => document.body.classList.remove('chat-open');
+  chat.prepend(shut);
+  const add = (line, mine) => {
     const p = el('p', line.text);
     if (line.from === mine) p.className = 'mine';
     log.append(p);
     log.scrollTop = log.scrollHeight;
   };
-  window.setChat = (lines = [], mine) => { log.replaceChildren(); lines.forEach(l => window.addChat(l, mine)); };
+  window.addChat = (line, mine) => {
+    add(line, mine);
+    if (line.from !== mine && !document.body.classList.contains('chat-open') && matchMedia('(max-width:860px)').matches) { unread++; badge(); }
+  };
+  window.setChat = (lines = [], mine) => { log.replaceChildren(); lines.forEach(l => add(l, mine)); };
   const send = () => {
     if (!input.value.trim() || !net?.ready()) return;
     net.act({ chat: input.value });
@@ -21,8 +32,11 @@
   chat.querySelector('button').onclick = send;
   input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); };
   const base = render;
-  render = function () { base(); chat.hidden = setup || !net || net.watching || net.searching; };
+  render = function () { base(); chat.hidden = setup || !net || net.watching || net.searching;
+    if (chat.hidden) { document.body.classList.remove('chat-open'); if (unread) { unread = 0; badge(); } }
+  };
 
+  window.watchGame = watch;
   function watch(room, title) {
     window.closeLobby(); leaveOnline(); skipCine(); cancelDrag();
     let ws;
@@ -61,7 +75,7 @@
     try {
       const games = await (await fetch('/live')).json();
       out.replaceChildren(...games.map(g => {
-        const b = el('button', g.w + ' vs ' + g.b + ', ' + Math.ceil(g.moves / 2) + ' moves');
+        const b = el('button', g.w + ' vs ' + g.b + ', ' + Math.ceil((g.list?.length || 0) / 2) + ' moves');
         b.className = 'lb-menu';
         b.onclick = () => watch(g.room, g.w + ' vs ' + g.b);
         return b;
