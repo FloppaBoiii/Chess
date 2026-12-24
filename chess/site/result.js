@@ -28,9 +28,10 @@
       <h2>${winner && (!me || winner === me) ? '🏆 ' : ''}${title}</h2><small>By ${reason}</small>
       <div class="rs-say"><span class="pa"></span><p>${line}</p></div>
       <div class="rs-btns"><button class="rs-new">${bot && !net ? 'New bot' : 'New game'}</button>
-      <button class="rs-re"${net ? ' disabled' : ''}>${net ? 'Rematch (soon)' : 'Rematch'}</button></div></div>`;
+      <button class="rs-re"${net ? ' disabled' : ''}>${net ? 'Rematch (soon)' : 'Rematch'}</button><button class="rs-rev">Game review</button></div></div>`;
     card.hidden = false;
     card.querySelector('.rs-x').onclick = hide;
+    card.querySelector('.rs-rev').onclick = () => { hide(); window.reviewGame(); };
     card.querySelector('.rs-re').onclick = () => { skipCine(); init(); next(); };
     card.querySelector('.rs-new').onclick = () => {
       hide();

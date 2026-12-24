@@ -119,24 +119,6 @@ function next(){
     pre=null;render();
   }
 }
-function botMoveBuiltin(){
-  const pos=cur();
-  if(over||pos.turn!==cpu)return;
-  let best=null,bs=-1e9;
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const p=pos.b[r][c];if(!p||p[0]!==cpu)continue;
-    for(const[tr,tc]of legal(pos,r,c)){
-      const cap=pos.b[tr][tc],np=mv(pos,r,c,tr,tc);
-      let s=(cap?VAL[cap[1]]:0)+Math.random()*.6;
-      if(attacked(np.b,tr,tc,cpu==='b'?'w':'b'))s-=VAL[p[1]]*.9;
-      if(p[1]==='P'&&(tr===0||tr===7))s+=8;
-      if(inCheck(np.b,np.turn)){s+=.4;if(!hasMoves(np))s+=1000;}
-      if(s>bs){bs=s;best=[r,c,tr,tc];}
-    }
-  }
-  if(best)play(...best);
-}
-
 function cancelDrag(){drag=null;if(ghost){ghost.remove();ghost=null;}}
 function sqAt(e){
   const R=B.getBoundingClientRect();
@@ -932,17 +914,25 @@ function sfFail(why){
   if(SF.state==='failed')return;
   SF.state='failed';SF.busy=false;clearTimeout(SF.t);
   try{if(SF.w)SF.w.terminate();}catch(e){}
-  sfStatus('Stockfish couldn\u2019t start here ('+why+'), using the built-in bot instead');
-  if(SF.waiting){SF.waiting=false;botMoveBuiltin();}
+  sfStatus('Stockfish couldn\u2019t start ('+why+')');
+  SF.waiting=false;sfRetry();
+}
+// No backup bot: say what happened and let the player retry.
+function sfRetry(){
+  if(sfEl('sf-fail'))return;
+  const d=document.createElement('div');d.id='sf-fail';d.setAttribute('role','alert');
+  d.innerHTML='Stockfish couldn\u2019t start. <button>Retry</button>';
+  d.querySelector('button').onclick=()=>{d.remove();SF.state='idle';sfLoad();if(bot&&!net)botMove();};
+  document.body.append(d);
 }
 function sfLoad(){
   if(SF.state!=='idle')return;
   SF.state='loading';sfStatus('Loading Stockfish 18\u2026');
   try{
-    SF.w=new Worker('engine/stockfish-18-lite-single.js');
+    SF.w=window.sfWorker();
     SF.w.onerror=()=>sfFail('worker error');
     SF.w.onmessage=sfMsg;
-    SF.t=setTimeout(()=>{if(SF.state==='loading')sfFail('timed out');},30000);
+    SF.t=setTimeout(()=>{if(SF.state==='loading')sfFail('timed out');},90000);
     sfSend('uci');
   }catch(e){sfFail('blocked');}
 }
@@ -970,19 +960,21 @@ function sfMsg(e){
 }
 function sfGo(){
   if(SF.busy){SF.want=true;if(!SF.stopping){SF.stopping=true;sfSend('stop');}return;}
-  const low=SF.elo<SF.min,unl=SF.elo>=3200;
+  const low=SF.elo<SF.min,unl=SF.elo>=2800;
   sfSend('setoption name MultiPV value '+(low?5:1));
   sfSend('setoption name UCI_LimitStrength value '+(unl?'false':'true'));
-  if(!unl)sfSend('setoption name UCI_Elo value '+Math.max(SF.min,Math.min(SF.max,SF.elo)));
+  if(!unl)sfSend('setoption name UCI_Elo value '+Math.max(SF.min,Math.min(SF.max,SF.elo+300)));
   SF.mp={};SF.busy=true;SF.gen=GEN;
   sfSend('position startpos'+(U.length?' moves '+U.join(' '):''));
-  sfSend('go movetime '+(low?200:SF.elo<1800?500:SF.elo<2400?800:SF.elo<3000?1200:1500));
+  let ms=low?500:SF.elo<1800?1500:SF.elo<2400?3000:SF.elo<3000?4000:5000;
+  if(window.botTc&&window.botLeft)ms=Math.max(100,Math.min(ms,window.botLeft(cpu)/30)); // don't flag
+  sfSend('go movetime '+Math.round(ms));
 }
 function sfPlay(m){
   const pos=cur();
   if(over||pos.turn!==cpu)return;
   const fc=FL.indexOf((m||'')[0]),fr=8-+(m||'')[1],tc=FL.indexOf((m||'')[2]),tr=8-+(m||'')[3];
-  if(fc<0||tc<0||!pos.b[fr]||!pos.b[fr][fc]||pos.b[fr][fc][0]!==cpu||!has(legal(pos,fr,fc),tr,tc)){botMoveBuiltin();return;}
+  if(fc<0||tc<0||!pos.b[fr]||!pos.b[fr][fc]||pos.b[fr][fc][0]!==cpu||!has(legal(pos,fr,fc),tr,tc)){sfFail('bad move');return;}
   play(fr,fc,tr,tc,m[4]?m[4].toUpperCase():undefined);
 }
 function sfCancel(){
@@ -1005,7 +997,7 @@ function botMove(){
   if(SF.state==='ready')sfGo();
   else if(SF.state==='loading')SF.waiting=true;
   else if(SF.state==='idle'){SF.waiting=true;sfLoad();}
-  else botMoveBuiltin();
+  else sfRetry();
 }
 const ST=(()=>{try{return JSON.parse(localStorage.getItem('chessSettings'))||{};}catch(e){return {};}})();
 const stSave=()=>{try{localStorage.setItem('chessSettings',JSON.stringify(ST));}catch(e){}};

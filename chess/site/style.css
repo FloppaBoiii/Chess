@@ -612,3 +612,12 @@ body.ph-home #ph{padding-bottom:170px}
 #ph h1 .ic{width:30px;height:30px}
 .ph-row:not(:last-child):has(.ic)::after{left:50px}
 #ph .hi .ic{vertical-align:-6px}
+
+/* Game review and the upgraded clock */
+#rv{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-width:560px;margin:auto;max-height:38vh;overflow-y:auto;z-index:45;background:#1d211c;color:#eee;border-radius:16px;padding:12px;font-size:14px}
+#rv .rv-x{float:right}.rv-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#rv .rv-list button{background:#2b3028;color:#eee;padding:6px;text-align:left}#rv .Blunder small{color:#ff6b5e}#rv .Mistake small{color:#ffa04d}#rv .Inaccuracy small{color:#f0d35c}#rv .Best small{color:#8fd14f}
+.ph-pre{display:flex;gap:6px;margin-bottom:10px}#ph .ph-pre button{flex:1;padding:8px 0;border:0;border-radius:20px;background:rgba(15,28,15,.6)}#ph .ph-pre button.on{background:#7ca863}
+#ph .ph-clock button{font-variant-numeric:tabular-nums}.ph-clock button:first-child{transform:rotate(180deg)}.ph-clock small{display:block;font-size:14px;opacity:.75}
+#ph .ph-clock button.low{color:#ff6b5e}
+#sf-fail{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 64px);max-width:420px;margin:auto;z-index:65;background:#5a241e;color:#fff;border-radius:12px;padding:12px;text-align:center}

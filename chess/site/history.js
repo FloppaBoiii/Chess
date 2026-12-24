@@ -75,7 +75,7 @@
   // Put a saved game back on the board.
   function open(g) {
     closeModal(); leaveOnline(); skipCine(); cancelDrag();
-    bot = g.mode === 'cpu'; started = true; window.closeLobby?.();
+    bot = g.mode === 'cpu'; started = true; window.botTc = 0; window.closeLobby?.();
     if (bot) { SF.elo = g.elo; cpu = g.cpu || 'b'; }
     init(); // clean board
     for (const m of g.moves) {

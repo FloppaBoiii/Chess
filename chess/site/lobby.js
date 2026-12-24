@@ -18,6 +18,7 @@
       <div class="lb-card"><label for="lb-range">Engine strength</label>
         <input type="range" id="lb-range" min="800" max="3200" step="50">
         <div class="lb-ticks">${[800,1200,1600,2000,2400,2800,3200].map(n => `<span>${n}</span>`).join('')}</div></div>
+      <div class="lb-card"><label>Time control <select id="lb-tc"><option value="0">Unlimited</option><option value="60">1 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="1800">30 min</option></select></label></div>
       <div class="lb-row"><details><summary>Options</summary>
           <label><input type="checkbox" data-t="snd"> Sound</label><label><input type="checkbox" data-t="fx"> Effects</label></details>
         <button data-s="w" aria-label="Play White"><i class="pc wK"></i></button>
@@ -31,6 +32,7 @@
       r.style.setProperty('--p', (r.value - 800) / 24 + '%');
     };
     r.value = SF.elo; show();
+    $('lb-tc').value = window.botTc || 0;
     const go = box.querySelector('.lb-go');
     const ready = () => { go.disabled = !chosen; go.textContent = chosen ? 'Play' : 'Select an Elo first'; };
     r.onpointerup = () => { chosen = true; ready(); };
@@ -46,6 +48,7 @@
     box.querySelector('.lb-go').onclick = () => {
       const mine = side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side;
       close(); leaveOnline(); skipCine(); cancelDrag();
+      window.botTc = +$('lb-tc').value;
       cpu = mine === 'w' ? 'b' : 'w'; bot = true;
       started = true; init(); next();
     };

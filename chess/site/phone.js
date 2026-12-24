@@ -97,7 +97,7 @@
     if (pos) { P = [pos]; render(); }
     evalBar.hidden = false; seen = '';
     if (!eng) {
-      eng = new Worker('engine/stockfish-18-lite-single.js');
+      eng = window.sfWorker();
       eng.onmessage = e => {
         const m = String(e.data).match(/depth (\d+).*score (cp|mate) (-?\d+).* pv (\S+)/);
         if (!m) return;
@@ -178,16 +178,34 @@
       draw();
     },
     clock() {
-      root.innerHTML = head('Clock') + '<div class="ph-clock"><button></button><button></button></div><button class="ph-go">Reset (5 min)</button>';
-      const b = root.querySelectorAll('.ph-clock button');
-      let left, run, last;
-      const show = () => b.forEach((e, i) => { const s = Math.ceil(left[i] / 1000); e.textContent = (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); e.classList.toggle('on', run === i); });
-      const tick = () => { if (run != null) left[run] = Math.max(0, left[run] - (Date.now() - last)); last = Date.now(); show(); };
-      const reset = () => { left = [300000, 300000]; run = null; show(); };
-      b.forEach((e, i) => e.onclick = () => { tick(); run = 1 - i; show(); });
-      root.querySelector('.ph-go').onclick = reset;
+      const PRE = [[1, 0], [3, 2], [5, 0], [10, 5], [15, 10]];
+      root.innerHTML = head('Clock') + `<div class="ph-pre">${PRE.map((p, i) => `<button data-p="${i}">${p[0]}+${p[1]}</button>`).join('')}</div><div class="ph-clock"><button></button><button></button></div><button class="ph-go">Pause</button><button class="ph-go">Reset</button>`;
+      const b = root.querySelectorAll('.ph-clock button'), [hold, again] = root.querySelectorAll('.ph-go');
+      let pick = 2, left, moves, run, paused, last;
+      const show = () => {
+        b.forEach((e, i) => {
+          const s = Math.ceil(left[i] / 1000);
+          e.innerHTML = `${left[i] ? (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0') : 'Time!'}<small>Moves: ${moves[i]}</small>`;
+          e.classList.toggle('on', run === i); e.classList.toggle('low', left[i] < 20000);
+        });
+        hold.textContent = paused ? 'Resume' : 'Pause';
+      };
+      const tick = () => { if (run != null && !paused) left[run] = Math.max(0, left[run] - (Date.now() - last)); last = Date.now(); show(); };
+      const reset = () => {
+        left = [PRE[pick][0] * 60000, PRE[pick][0] * 60000]; moves = [0, 0]; run = null; paused = false;
+        root.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('on', +e.dataset.p === pick)); show();
+      };
+      b.forEach((e, i) => e.onclick = () => {
+        tick();
+        if (paused || left.includes(0) || (run != null && run !== i)) return;
+        if (run === i) { left[i] += PRE[pick][1] * 1000; moves[i]++; }
+        run = 1 - i; navigator.vibrate?.(15); show();
+      });
+      hold.onclick = () => { tick(); if (run != null) paused = !paused; show(); };
+      again.onclick = reset;
+      on(root, '[data-p]', e => { pick = +e.dataset.p; reset(); });
       reset();
-      const t = setInterval(() => b[0].isConnected ? tick() : clearInterval(t), 200);
+      const t = setInterval(() => b[0].isConnected ? tick() : clearInterval(t), 100);
     },
     async players() {
       root.innerHTML = head('Players') + `<div class="ph-card">${bones(4, 'line')}</div>`;
@@ -208,7 +226,7 @@
     sheet.querySelector('.ph-go').onclick = () => queue(tc());
     on(sheet, '[data-a]', e => {
       const a = e.dataset.a;
-      if (a === 'bots') go('bots');
+      if (a === 'bots') { window.botTc = tc(); go('bots'); }
       else if (a === 'otb') local();
       else { const t = tc(); sheet.hidden = true; window.closeLobby(); cpu = 'b'; playFriend(t); }
     });

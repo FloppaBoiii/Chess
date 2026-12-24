@@ -8,10 +8,12 @@
   const log = chat.querySelector('.msgs'), input = chat.querySelector('input');
   let unread = 0;
   const badge = () => window.chatBadge?.(unread);
-  window.openChat = () => { document.body.classList.add('chat-open'); unread = 0; badge(); log.scrollTop = log.scrollHeight; };
+  window.openChat = () => { document.body.append(chat); document.body.classList.add('chat-open'); unread = 0; badge(); log.scrollTop = log.scrollHeight; };
   const shut = el('button', '‹ Back to game');
   shut.className = 'shut';
-  shut.onclick = () => document.body.classList.remove('chat-open');
+  shut.type = 'button';
+  const closeChat = () => { input.blur(); document.body.classList.remove('chat-open'); document.getElementById('game').after(chat); };
+  shut.onclick = closeChat;
   chat.prepend(shut);
   const add = (line, mine) => {
     const p = el('p', line.text);
@@ -33,7 +35,7 @@
   input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); };
   const base = render;
   render = function () { base(); chat.hidden = setup || !net || net.watching || net.searching;
-    if (chat.hidden) { document.body.classList.remove('chat-open'); if (unread) { unread = 0; badge(); } }
+    if (chat.hidden) { if (document.body.classList.contains('chat-open')) closeChat(); if (unread) { unread = 0; badge(); } }
   };
 
   window.watchGame = watch;
