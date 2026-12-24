@@ -44,6 +44,20 @@ export class Room extends DurableObject {
       if (!them.friends.includes(code)) them.friends.push(code);
     };
     let message = '';
+    me.unread ||= [];
+    const friend = c => me.friends.includes(c);
+    const key = c => 'dm:' + [code, c].sort().join(':');
+    let thread = null;
+    if (them && friend(other)) {
+      let log = (await this.ctx.storage.get(key(other))) || [];
+      const text = String(m.text || '').trim().slice(0, 300);
+      if (m.action === 'msg' && text) {
+        log = [...log, { from: code, text, at: Date.now() }].slice(-50);
+        await this.ctx.storage.put(key(other), log);
+        them.unread = [...new Set([...(them.unread || []), code])];
+      }
+      if (m.with === other) { thread = log; me.unread = me.unread.filter(c => c !== other); }
+    }
     if (m.action === 'add') {
       if (!them) message = 'No player has that code.';
       else if (me.friends.includes(other)) message = 'You’re already friends.';
@@ -71,11 +85,29 @@ export class Room extends DurableObject {
     };
     const inv = me.invite && Date.now() - me.invite.at < 60000 ? me.invite : null;
     return Response.json({
-      code, message,
+      code, message, thread, unread: me.unread,
       friends: await Promise.all(me.friends.map(card)),
       requests: await Promise.all(me.requests.map(card)),
       invite: inv && { room: inv.room, name: (await card(inv.from)).name }
     });
+  }
+
+  // Live games list, kept by the shared 'social' instance.
+  async liveReport(room, info) {
+    if (info) await this.ctx.storage.put('live:' + room, info);
+    else await this.ctx.storage.delete('live:' + room);
+  }
+  async liveList() {
+    const all = await this.ctx.storage.list({ prefix: 'live:' });
+    return [...all].filter(([, g]) => Date.now() - g.at < 3600000).slice(0, 50).map(([k, g]) => ({ room: k.slice(5), ...g }));
+  }
+  async publish() {
+    const s = this.ctx.storage, room = await s.get('id');
+    if (!room || ((await s.get('seats')) || []).length < 2) return;
+    const info = (await s.get('end')) ? null : {
+      w: (await s.get('profile:w'))?.name || 'Guest', b: (await s.get('profile:b'))?.name || 'Guest',
+      moves: ((await s.get('moves')) || []).length, at: Date.now() };
+    await this.env.ROOMS.get(this.env.ROOMS.idFromName('social')).liveReport(room, info);
   }
 
   // Random pairing: one shared instance holds whoever is waiting.
@@ -93,7 +125,10 @@ export class Room extends DurableObject {
   async fetch(request) {
     if (new URL(request.url).pathname === '/social') return this.social(request);
     if (new URL(request.url).pathname === '/match') return this.match();
-    const token = new URL(request.url).searchParams.get('token');
+    const url = new URL(request.url);
+    if (url.searchParams.has('watch')) return this.watch();
+    await this.ctx.storage.put('id', url.pathname.slice(4));
+    const token = url.searchParams.get('token');
     if (!token || token.length > 64) return new Response('Bad token', { status: 400 });
     const [client, server] = Object.values(new WebSocketPair());
     const seats = (await this.ctx.storage.get('seats')) || [];
@@ -116,11 +151,25 @@ export class Room extends DurableObject {
       this.ctx.acceptWebSocket(server, [color]);
       const moves = (await this.ctx.storage.get('moves')) || [];
       const end = await this.ctx.storage.get('end'), offer = await this.ctx.storage.get('offer');
-      server.send(JSON.stringify({ t: 'state', color, moves, end, offer, clock: await this.clock() }));
+      server.send(JSON.stringify({ t: 'state', color, moves, end, offer, clock: await this.clock(), chat: (await this.ctx.storage.get('chat')) || [] }));
       const away = (await this.ctx.storage.get('away')) || {};
       delete away[color];
       await this.ctx.storage.put('away', away);
       await this.schedule(away);
+      await this.presence();
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async watch() {
+    const [client, server] = Object.values(new WebSocketPair());
+    const s = this.ctx.storage;
+    if (((await s.get('seats')) || []).length < 2) {
+      server.accept();
+      server.close(1000, 'gone');
+    } else {
+      this.ctx.acceptWebSocket(server, ['s']);
+      server.send(JSON.stringify({ t: 'state', moves: (await s.get('moves')) || [], end: await s.get('end'), clock: await this.clock() }));
       await this.presence();
     }
     return new Response(null, { status: 101, webSocket: client });
@@ -131,7 +180,15 @@ export class Room extends DurableObject {
     try { msg = JSON.parse(message); } catch { return; }
     if (!msg) return;
     const color = this.ctx.getTags(ws)[0];
-    if (color === 'q') return;
+    if (color === 'q' || color === 's') return;
+    if (msg.chat) { // players only: spectators never see or send it
+      const text = String(msg.chat).trim().slice(0, 200), log = (await this.ctx.storage.get('chat')) || [];
+      if (!text || Date.now() - (log.findLast(l => l.from === color)?.at || 0) < 500) return;
+      const line = { from: color, text, at: Date.now() };
+      await this.ctx.storage.put('chat', [...log, line].slice(-50));
+      for (const s of this.live()) if (this.ctx.getTags(s)[0] !== 's') s.send(JSON.stringify({ t: 'chat', ...line }));
+      return;
+    }
     if (msg.profile) { // name and picture shown to the other player
       const name = String(msg.profile.name || '').slice(0, 16), pic = msg.profile.pic;
       const ok = typeof pic === 'string' && pic.length <= 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
@@ -164,6 +221,7 @@ export class Room extends DurableObject {
       if (other !== ws) other.send(JSON.stringify({ t: 'move', uci }));
     }
     if (over) return this.finish(over);
+    await this.publish();
     await this.schedule((await this.ctx.storage.get('away')) || {});
     this.broadcast({ t: 'clock', clock: await this.clock() });
   }
@@ -171,7 +229,7 @@ export class Room extends DurableObject {
   // Resignations and draw offers.
   async offer(ws, color, msg, moves, end) {
     if (end || !moves.length) return;
-    const others = this.ctx.getWebSockets().filter(s => s !== ws);
+    const others = this.ctx.getWebSockets().filter(s => s !== ws && this.ctx.getTags(s)[0] !== 's');
     const offer = await this.ctx.storage.get('offer');
     const theirs = offer && offer !== color;
     let result;
@@ -193,7 +251,7 @@ export class Room extends DurableObject {
   // Once both players have joined, whoever disconnects has 15 seconds to return.
   async left(ws) {
     const color = this.ctx.getTags(ws)[0];
-    if (color === 'q') return;
+    if (color === 'q' || color === 's') return;
     const seats = (await this.ctx.storage.get('seats')) || [];
     if (color && seats.length === 2 && !(await this.ctx.storage.get('end')) && !this.online(ws).has(color)) {
       const away = (await this.ctx.storage.get('away')) || {};
@@ -231,6 +289,7 @@ export class Room extends DurableObject {
     await this.ctx.storage.deleteAlarm();
     this.broadcast({ t: 'clock', clock: await this.clock() });
     this.broadcast({ t: 'end', end });
+    await this.publish();
   }
 
   // One alarm covers both the 15-second rule and a flag falling.
@@ -253,7 +312,7 @@ export class Room extends DurableObject {
   }
 
   live(gone) { return this.ctx.getWebSockets().filter(s => s !== gone && s.readyState === 1); }
-  online(gone) { return new Set(this.live(gone).map(s => this.ctx.getTags(s)[0])); }
+  online(gone) { return new Set(this.live(gone).map(s => this.ctx.getTags(s)[0]).filter(t => t !== 's')); }
 
   async presence(gone) {
     const n = this.online(gone).size;
@@ -264,11 +323,15 @@ export class Room extends DurableObject {
       const other = this.ctx.getTags(s)[0] === 'w' ? 'b' : 'w';
       s.send(JSON.stringify({ t: 'peers', n, joined, players, on: [...this.online(gone)], left: away[other] ? Math.max(0, away[other] - Date.now()) : null }));
     }
+    await this.publish();
   }
 }
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/live') {
+      return Response.json(await env.ROOMS.get(env.ROOMS.idFromName('social')).liveList());
+    }
     if (new URL(request.url).pathname === '/social') {
       if (request.method !== 'POST') return new Response('POST only', { status: 405 });
       return env.ROOMS.get(env.ROOMS.idFromName('social')).fetch(request);
