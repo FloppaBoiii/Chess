@@ -50,7 +50,10 @@ function select(r,c){
   const me=mySide();
   if(p[0]===pos.turn&&(!me||pos.turn===me)){dests=legal(pos,r,c);mode='n';}
   else if(p[0]!==pos.turn&&(!me||p[0]===me)){
-    dests=raw(pos.b,r,c,false,null);mode='p';
+    // Premove: anywhere the piece could go on an empty board, so blockers and own
+    // pieces don't count yet. next() checks it is legal before playing it.
+    const empty=pos.b.map((row,i)=>row.map((q,j)=>i===r&&j===c?q:null));
+    dests=[...raw(empty,r,c,false,null),...(p[1]==='P'?raw(empty,r,c,true,null):[])];mode='p';
     if(p[1]==='K'&&c===4&&r===(p[0]==='w'?7:0)){if(pos.cast[p[0]+'K'])dests.push([r,6]);if(pos.cast[p[0]+'Q'])dests.push([r,2]);}
   }
   else return false;
