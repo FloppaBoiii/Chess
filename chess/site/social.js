@@ -4,7 +4,8 @@
   const KEY = 'chessSocialId';
   let id = '';
   try { id = localStorage.getItem(KEY) || ''; } catch (e) {}
-  let data = null, timer, shown = '', asked = '';
+  let data = null, timer, shown = '', asked = '', dm = null;
+  const chatting = () => dm && $('so-dm') && location.hash === '#social' ? dm.code : undefined;
 
   const el = (tag, text = '', cls = '') => {
     const e = document.createElement(tag);
@@ -17,12 +18,14 @@
   async function sync(extra = {}) {
     if (!id) return;
     try {
-      const res = await fetch('/social', { method: 'POST', body: JSON.stringify({ id, ...window.myProfile(), ...extra }) });
+      const res = await fetch('/social', { method: 'POST', body: JSON.stringify({ id, ...window.myProfile(), code: chatting(), with: chatting(), ...extra }) });
       if (!res.ok) throw new Error(res.status);
       data = await res.json();
     } catch (e) { say('Can’t reach the server. Trying again…'); return; }
     if (extra.action) say(data.message);
     draw();
+    drawThread();
+    $('nv-social').classList.toggle('unread', !!data.unread.length);
     challenge();
   }
   function start() {
@@ -54,6 +57,30 @@
     sync({ action: 'invite', code: friend.code, room });
   }
 
+  function openThread(f) {
+    dm = f;
+    const box = $('so-dm');
+    box.hidden = false;
+    box.innerHTML = '<h3></h3><div class="msgs"></div><div class="say"><input maxlength="300" placeholder="Message" aria-label="Message"><button>Send</button></div>';
+    box.querySelector('h3').textContent = 'Chat with ' + f.name;
+    const input = box.querySelector('input'), send = () => {
+      const text = input.value.trim();
+      if (text) { input.value = ''; sync({ action: 'msg', code: f.code, with: f.code, text }); }
+    };
+    box.querySelector('button').onclick = send;
+    input.onkeydown = e => { if (e.key === 'Enter') send(); };
+    sync();
+    input.focus();
+  }
+  function drawThread() {
+    const log = chatting() && data.thread && $('so-dm').querySelector('.msgs');
+    if (!log || log.childElementCount && log.dataset.at == data.thread.at(-1)?.at) return;
+    log.dataset.at = data.thread.at(-1)?.at;
+    log.replaceChildren(...data.thread.map(l => el('p', l.text, l.from === data.code ? 'mine' : '')));
+    log.scrollTop = log.scrollHeight;
+  }
+  setInterval(() => { if (chatting() && !document.hidden) sync(); }, 3000);
+
   function row(person, buttons) {
     const r = el('div', '', 'so-row'), pic = el('span', '', 'pa'), name = el('b', person.name);
     if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(person.pic)) { pic.classList.add('has'); pic.style.backgroundImage = `url("${person.pic}")`; }
@@ -66,7 +93,7 @@
     const list = $('so-list');
     if (!list || !data) return;
     $('so-code').textContent = data.code;
-    const key = JSON.stringify([data.friends, data.requests]);
+    const key = JSON.stringify([data.friends, data.requests, data.unread]);
     if (key === shown && list.childElementCount) return; // don't rebuild under the pointer
     shown = key;
     const rows = [];
@@ -82,7 +109,7 @@
         if (armed) return sync({ action: 'remove', code: f.code });
         armed = true; remove.textContent = 'Remove?';
       });
-      rows.push(row(f, [play, remove]));
+      rows.push(row(f, [btn(data.unread.includes(f.code) ? 'Message (new)' : 'Message', () => openThread(f)), play, remove]));
     }
     list.replaceChildren(...rows);
   }
@@ -90,7 +117,7 @@
   window.PAGES['#social'] = box => {
     box.innerHTML = `<h2>Friends</h2><p>Your friend code: <b id="so-code">…</b> <button id="so-copy">Copy</button></p>
       <div id="so-add"><input id="so-input" maxlength="8" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="off"><button id="so-go">Add</button></div>
-      <p id="so-msg" role="status"></p><div id="so-list"></div>`;
+      <p id="so-msg" role="status"></p><div id="so-list"></div><div id="so-dm" hidden></div>`;
     $('so-copy').onclick = () => navigator.clipboard?.writeText($('so-code').textContent).then(() => say('Copied.'), () => say('Select the code and copy it.'));
     $('so-go').onclick = () => {
       const code = $('so-input').value.trim().toLowerCase();

@@ -42,7 +42,7 @@
     if (!side.contains(e.target)) side.classList.remove('open');
   });
 
-  const TITLES = { '#bots': 'Play bots', '#online': 'Play online', '#profile': 'Profile', '#history': 'Game history', '#social': 'Friends' };
+  const TITLES = { '#bots': 'Play bots', '#online': 'Play online', '#profile': 'Profile', '#history': 'Game history', '#social': 'Friends', '#watch': 'Watch' };
   const exitIcon = $('m-exit').innerHTML;
   const sync = () => {
     $('m-title').textContent = setup ? TITLES[location.hash] || ''

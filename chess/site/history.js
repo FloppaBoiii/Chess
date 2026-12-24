@@ -24,6 +24,7 @@
   const remove = gameId => write(list().filter(g => g.id !== gameId));
 
   function save() {
+    if (net?.watching) return; // spectated games aren't yours
     if (!U.length) { // every move was undone
       if (id) remove(id);
       return;

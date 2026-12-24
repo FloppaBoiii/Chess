@@ -532,3 +532,13 @@ html[data-nav=go]::view-transition-new(root){animation:slide-in .28s ease-out bo
 .so-row .dot.off{background:#8a8f86}
 #so-invite{position:fixed;z-index:58;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:8px;align-items:center;width:max-content;max-width:94vw;padding:10px 12px;border-radius:14px;background:#141d13;color:#e8ead9;border:1px solid #a9d884}
 #so-invite[hidden]{display:none}
+
+/* Chat, private messages */
+#chat,#so-dm{width:min(100%,var(--bs,420px));background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:8px;box-sizing:border-box}
+#chat[hidden],#so-dm[hidden]{display:none}
+#chat .msgs,#so-dm .msgs{height:130px;overflow-y:auto;overflow-wrap:anywhere;text-align:left}
+.msgs p{margin:4px 0;padding:4px 8px;border-radius:8px;background:var(--btn);width:fit-content;max-width:85%}
+.msgs p.mine{margin-left:auto;border:1px solid var(--bd)}
+.say{display:flex;gap:6px}.say input{flex:1;min-width:0}
+#nv-social.unread::after{content:'●';margin-left:auto;color:#8fd14f}
+#side #nv-watch .ic{background-image:url(img/ui/info.png)}

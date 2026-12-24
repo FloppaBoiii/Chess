@@ -126,6 +126,8 @@
         const m=JSON.parse(e.data);
         if(m.clock){me.tc=m.clock.tc;showClock(m.clock,me);}
         if(m.t==='clock')return;
+        if(m.t==='chat'){window.addChat(m,me.color);return;}
+        if(m.t==='state')window.setChat(m.chat,m.color);
         if(m.t==='peers'){me.opp=m.players?.[me.color==='w'?'b':'w'];me.on=m.on;window.updateCards?.();}
         if(m.t==='full'){full=closed=true;}
         else if(m.t==='peers'){

@@ -63,7 +63,7 @@
     home.querySelector('#home-menu').append(
       button('Play bots', go('bots')), button('Play online', go('online')),
       button('2 players, one screen', () => { window.closeLobby(); leaveOnline(); bot = false; skipCine(); init(); }),
-      button('Friends', go('social')), button('Game history', go('history')), button('Profile', go('profile')));
+      button('Friends', go('social')), button('Watch live', go('watch')), button('Game history', go('history')), button('Profile', go('profile')));
     draw();
     timer = setInterval(draw, 500);
   };
