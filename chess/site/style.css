@@ -548,9 +548,8 @@ html[data-nav=go]::view-transition-new(root){animation:slide-in .28s ease-out bo
 .badge{position:absolute;top:-2px;right:-2px;min-width:18px;border-radius:9px;background:#5cc23a;color:#fff;font:bold 12px/18px sans-serif}
 .badge[hidden]{display:none}
 #m-more{position:relative}#m-sheet .badge{position:static;display:inline-block;margin-left:8px}#m-sheet .badge[hidden]{display:none}
-@media (max-width:860px){
-body.chat-open #chat{display:flex;flex-direction:column;gap:8px;position:fixed;inset:0;width:auto;z-index:50;background:#1d211c;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
-#chat{display:none}body.chat-open #chat .msgs{flex:1;height:auto}body.chat-open #chat .shut{display:block;align-self:flex-start}
+@media (max-width:860px){body.chat-open #chat{display:flex;flex-direction:column;gap:8px;position:fixed;inset:0;width:auto;z-index:50;background:#1d211c;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}}
+@media (max-width:860px){#chat{display:none}body.chat-open #chat .msgs{flex:1;height:auto}body.chat-open #chat .shut{display:block;align-self:flex-start}}
 body.ph-on #ph{display:block;position:fixed;inset:0;z-index:46;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 110px;background:linear-gradient(rgba(10,30,10,.35),rgba(5,15,5,.75)),url(img/bg.jpg) center/cover;color:#eee;text-align:left}
 body.ph-tab #ph-nav{display:flex;position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:47;background:rgba(30,45,30,.85);backdrop-filter:blur(14px);border-radius:32px;padding:4px}
 #ph-nav a{flex:1;text-align:center;color:#eee;text-decoration:none;font-size:11px;padding:6px 0;border-radius:28px}#ph-nav b{display:block;font-size:20px}#ph-nav a.on{background:rgba(0,0,0,.45)}
@@ -577,13 +576,11 @@ body.ph-home #ph-play{display:block;position:fixed;right:16px;bottom:calc(80px +
 #ph textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:10px}
 .ph-clock button{display:block;width:100%;height:28vh;margin-bottom:10px;border:0;border-radius:18px;background:#2d3a28;font-size:64px}#ph .ph-clock button.on{background:#7ca863}
 #ph-eval{order:3;text-align:center;padding:8px}
-}
 #ph-eval[hidden]{display:none}
 @media (max-width:860px){#home,body.ph-on #burger,body.ph-on #m-top,body.ph-on #m-bar{display:none!important}}
 @media (max-width:860px){#rejoin{z-index:54}}
 
 /* Flat menu rows, centering, sliding tab bar, loading skeletons */
-@media (max-width:860px){
 #ph button,#ph-sheet button,#ph-play{box-shadow:none!important}
 #ph .ph-row,#ph-sheet .ph-row{position:relative;border:0!important;border-radius:0!important;background:none!important;margin:0}
 .ph-row:not(:last-child)::after{content:'';position:absolute;left:14px;right:0;bottom:0;height:1px;background:rgba(255,255,255,.1)}
@@ -600,7 +597,6 @@ body.ph-home #ph{padding-bottom:170px}
 #ph-nav.drag s{transition:transform .12s;background:rgba(255,255,255,.18)}
 .bone{border-radius:10px;background:linear-gradient(90deg,rgba(15,28,15,.6) 30%,rgba(120,150,110,.35) 50%,rgba(15,28,15,.6) 70%) 0 0/300% 100%;animation:bone 1.2s linear infinite}
 .bone.board{aspect-ratio:1}.bone.line{height:22px;margin:14px}#ph .bone.ph-friend{height:90px}
-}
 @keyframes bone{to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.bone{animation:none}}
 
@@ -621,3 +617,27 @@ body.ph-home #ph{padding-bottom:170px}
 #ph .ph-clock button{font-variant-numeric:tabular-nums}.ph-clock button:first-child{transform:rotate(180deg)}.ph-clock small{display:block;font-size:14px;opacity:.75}
 #ph .ph-clock button.low{color:#ff6b5e}
 #sf-fail{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 64px);max-width:420px;margin:auto;z-index:65;background:#5a241e;color:#fff;border-radius:12px;padding:12px;text-align:center}
+
+/* Phones stay upright */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:540px){
+body::after{content:'Turn your phone upright to keep playing';position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#16221a;color:#eee;font-size:20px}
+}
+
+/* PC: the same pages, beside the sidebar */
+#home{display:none!important}
+@media (min-width:861px){
+body.ph-on #ph{left:var(--side,312px);padding:32px max(24px,calc((100vw - var(--side,312px) - 720px)/2)) 100px}
+body.ph-tab #ph-nav{display:none}
+body.ph-home #ph-play{bottom:28px;right:32px;cursor:pointer}
+#ph-sheet:not([hidden]){align-items:center;justify-content:center}
+#ph-sheet>div,#ph-sheet>div.full{width:420px;height:auto;max-height:90vh;border-radius:28px}
+#ph button,#ph-sheet button{cursor:pointer}
+#ph .ph-grid{grid-template-columns:repeat(3,1fr)}
+.mini.big{max-width:440px;margin-inline:auto}.ph-pal{max-width:440px;margin:8px auto}
+}
+#side #tab-home .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/home.png) center/contain no-repeat;mask:url(img/ph/home.png) center/contain no-repeat}
+#side #tab-puzzles .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/puzzles.png) center/contain no-repeat;mask:url(img/ph/puzzles.png) center/contain no-repeat}
+#side #tab-learn .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/learn.png) center/contain no-repeat;mask:url(img/ph/learn.png) center/contain no-repeat}
+#side #tab-watch .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/watch.png) center/contain no-repeat;mask:url(img/ph/watch.png) center/contain no-repeat}
+#side #tab-more .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/more.png) center/contain no-repeat;mask:url(img/ph/more.png) center/contain no-repeat}
+#side #nv-puz,#side .grp:has(+#nv-puz){display:none}

@@ -1,0 +1,1 @@
+{ "name": "Chess", "short_name": "Chess", "start_url": "/", "display": "standalone", "orientation": "portrait", "background_color": "#16221a", "theme_color": "#1d2b18", "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

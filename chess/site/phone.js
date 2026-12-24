@@ -256,6 +256,7 @@
     document.body.classList.toggle('ph-home', next === 'home');
     const at = TABS.findIndex(t => t[0] === next);
     if (at >= 0) mark(at);
+    document.querySelectorAll('#side [id^=tab-]').forEach(b => b.classList.toggle('on', b.id === 'tab-' + next));
     if (next) { root.scrollTop = 0; PAGES[next](); }
   }
   root.addEventListener('click', e => { if (e.target.closest('.ph-av')) account(); });
@@ -265,6 +266,15 @@
   addEventListener('social', () => { if (page === 'home' && sheet.hidden) route(true); });
   const base = render;
   render = function () { base(); route(); if (!evalBar.hidden) { if (net || bot) evalBar.hidden = true; else think(); } };
-  if (matchMedia('(max-width:860px)').matches) window.social.start();
+  window.social.start();
+  // PC: the five tabs live in the sidebar.
+  const side = $('side'), group = document.createElement('div');
+  group.innerHTML = TABS.map(t => `<button class="nav" id="tab-${t[0]}"><span class="ic"></span>${t[1]}</button>`).join('');
+  $('playmenu').before(group);
+  group.querySelectorAll('button').forEach(b => b.onclick = () => { closeSide(); go(b.id.slice(4)); });
+  side.addEventListener('click', e => { if (e.target.closest('#nv-2p, #nv-new') && location.hash) window.closeLobby(); }, true);
+  route(true);
+  const fit = () => document.documentElement.style.setProperty('--side', side.getBoundingClientRect().right + 'px');
+  addEventListener('resize', fit); fit();
   route();
 })();

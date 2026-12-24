@@ -87,10 +87,4 @@
   }
   window.PAGES['#watch'] = list;
 
-  const nav = el('button');
-  nav.className = 'nav'; nav.id = 'nv-watch';
-  nav.innerHTML = '<span class="ic"></span>Watch';
-  nav.onclick = () => { closeSide(); if (location.hash === '#watch') dispatchEvent(new Event('hashchange')); else location.hash = 'watch'; };
-  const wrap = el('div'); wrap.append(nav); // own wrapper keeps the other menu icons in place
-  document.querySelector('#side .side-bottom').before(wrap);
 })();
