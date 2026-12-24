@@ -269,8 +269,12 @@
   window.social.start();
   // PC: the five tabs live in the sidebar.
   const side = $('side'), group = document.createElement('div');
-  group.innerHTML = TABS.map(t => `<button class="nav" id="tab-${t[0]}"><span class="ic"></span>${t[1]}</button>`).join('');
-  $('playmenu').before(group);
+  group.innerHTML = TABS.slice(1).map(t => `<button class="nav" id="tab-${t[0]}"><span class="ic"></span>${t[1]}</button>`).join('');
+  $('playmenu').after(group); // Play takes the top spot
+  const brand = side.querySelector('.brand');
+  brand.tabIndex = 0; brand.setAttribute('role', 'button'); brand.setAttribute('aria-label', 'Home');
+  brand.onclick = () => { closeSide(); go('home'); };
+  brand.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); brand.onclick(); } };
   group.querySelectorAll('button').forEach(b => b.onclick = () => { closeSide(); go(b.id.slice(4)); });
   side.addEventListener('click', e => { if (e.target.closest('#nv-2p, #nv-new') && location.hash) window.closeLobby(); }, true);
   route(true);

@@ -610,9 +610,14 @@ body.ph-home #ph{padding-bottom:170px}
 #ph .hi .ic{vertical-align:-6px}
 
 /* Game review and the upgraded clock */
-#rv{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-width:560px;margin:auto;max-height:38vh;overflow-y:auto;z-index:45;background:#1d211c;color:#eee;border-radius:16px;padding:12px;font-size:14px}
-#rv .rv-x{float:right}.rv-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#rv .rv-list button{background:#2b3028;color:#eee;padding:6px;text-align:left}#rv .Blunder small{color:#ff6b5e}#rv .Mistake small{color:#ffa04d}#rv .Inaccuracy small{color:#f0d35c}#rv .Best small{color:#8fd14f}
+#rv{position:fixed;inset:0;z-index:58;overflow-y:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(rgba(10,30,10,.45),rgba(5,15,5,.8)),url(img/bg.jpg) center/cover;color:#eee}
+#rv header{display:flex;align-items:center;gap:16px;max-width:900px;margin:0 auto 12px}#rv h1{font-size:22px;margin:0}
+.rv-body{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;max-width:900px;margin:auto}
+.rv-body>section{flex:1 1 300px;max-width:440px;min-width:0}#rv .mini i.hit{box-shadow:inset 0 0 0 40px rgba(230,240,80,.4)}
+.rv-step{display:flex;gap:8px}.rv-step button{flex:1;font-size:22px}.rv-move{text-align:center;min-height:2.6em}
+.rv-out{background:rgba(15,28,15,.75);border-radius:14px;padding:12px;box-sizing:border-box}.rv-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#rv .rv-list button{background:#2b3028;color:#eee;padding:6px;text-align:left}#rv .rv-list button.on{outline:2px solid #8fd14f}
+#rv .Blunder small{color:#ff6b5e}#rv .Mistake small{color:#ffa04d}#rv .Inaccuracy small{color:#f0d35c}#rv .Best small{color:#8fd14f}
 .ph-pre{display:flex;gap:6px;margin-bottom:10px}#ph .ph-pre button{flex:1;padding:8px 0;border:0;border-radius:20px;background:rgba(15,28,15,.6)}#ph .ph-pre button.on{background:#7ca863}
 #ph .ph-clock button{font-variant-numeric:tabular-nums}.ph-clock button:first-child{transform:rotate(180deg)}.ph-clock small{display:block;font-size:14px;opacity:.75}
 #ph .ph-clock button.low{color:#ff6b5e}
@@ -641,3 +646,11 @@ body.ph-home #ph-play{bottom:28px;right:32px;cursor:pointer}
 #side #tab-watch .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/watch.png) center/contain no-repeat;mask:url(img/ph/watch.png) center/contain no-repeat}
 #side #tab-more .ic{background:#d6e2c8 none!important;-webkit-mask:url(img/ph/more.png) center/contain no-repeat;mask:url(img/ph/more.png) center/contain no-repeat}
 #side #nv-puz,#side .grp:has(+#nv-puz){display:none}
+#side .brand{cursor:pointer}
+/* One scrollbar, nothing showing behind the page, and the sidebar's Play menu stays on top */
+@media (min-width:861px){
+html:has(body.ph-on),body.ph-on{overflow:hidden}
+body.ph-on #main,body.ph-on #panel{visibility:hidden}
+body.ph-on #side{z-index:50}
+}
+.mdl .card :has(>input[type=file]){flex-wrap:wrap;row-gap:8px}
