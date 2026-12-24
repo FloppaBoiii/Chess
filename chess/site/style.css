@@ -581,3 +581,34 @@ body.ph-home #ph-play{display:block;position:fixed;right:16px;bottom:calc(80px +
 #ph-eval[hidden]{display:none}
 @media (max-width:860px){#home,body.ph-on #burger,body.ph-on #m-top,body.ph-on #m-bar{display:none!important}}
 @media (max-width:860px){#rejoin{z-index:54}}
+
+/* Flat menu rows, centering, sliding tab bar, loading skeletons */
+@media (max-width:860px){
+#ph button,#ph-sheet button,#ph-play{box-shadow:none!important}
+#ph .ph-row,#ph-sheet .ph-row{position:relative;border:0!important;border-radius:0!important;background:none!important;margin:0}
+.ph-row:not(:last-child)::after{content:'';position:absolute;left:14px;right:0;bottom:0;height:1px;background:rgba(255,255,255,.1)}
+.ph-row>span{text-align:left}
+#ph .ph-av,.ph-pal button,#ph .ph-clock button,#ph .ph-tiles button{padding-left:0;padding-right:0;text-align:center}
+#ph .ph-av{padding:0;line-height:40px}
+#ph a.ph-friend,#ph div.ph-friend{display:block;box-sizing:border-box;text-decoration:none}
+.ph-tiles b{height:34px;line-height:34px;margin:6px 0}
+body.ph-home #ph{padding-bottom:170px}
+#ph-nav{touch-action:none;user-select:none;-webkit-user-select:none}
+#ph-nav a{position:relative;z-index:1;-webkit-touch-callout:none}#ph-nav a.on{background:none}
+#ph-nav b{height:26px;line-height:26px;overflow:hidden}
+#ph-nav s{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/5);border-radius:28px;background:rgba(0,0,0,.45)}
+#ph-nav.drag s{transition:transform .12s;background:rgba(255,255,255,.18)}
+.bone{border-radius:10px;background:linear-gradient(90deg,rgba(15,28,15,.6) 30%,rgba(120,150,110,.35) 50%,rgba(15,28,15,.6) 70%) 0 0/300% 100%;animation:bone 1.2s linear infinite}
+.bone.board{aspect-ratio:1}.bone.line{height:22px;margin:14px}#ph .bone.ph-friend{height:90px}
+}
+@keyframes bone{to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.bone{animation:none}}
+
+.ic{display:inline-block;width:22px;height:22px;flex:none;vertical-align:-4px;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.ph-row>span .ic{color:#8fd14f;margin-right:14px}
+#ph-nav b .ic{width:24px;height:24px;vertical-align:-5px}#ph-nav b .ic+.ic,#ph-nav a.on b .ic:first-child{display:none}#ph-nav a.on b .ic+.ic{display:inline-block}
+.ph-tiles .ic{width:30px;height:30px}
+#ph-play .ic{width:19px;height:19px;margin-right:8px;vertical-align:-3px}
+#ph h1 .ic{width:30px;height:30px}
+.ph-row:not(:last-child):has(.ic)::after{left:50px}
+#ph .hi .ic{vertical-align:-6px}

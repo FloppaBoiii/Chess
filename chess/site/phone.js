@@ -1,17 +1,34 @@
 // Phone interface: tabs, Play sheet, account panel and tools. Load last.
 (() => {
   const $ = id => document.getElementById(id);
+  const ic = n => `<i class="ic" style="-webkit-mask-image:url(img/ph/${n}.png);mask-image:url(img/ph/${n}.png)"></i>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
   const root = document.createElement('div'), nav = document.createElement('nav'), fab = document.createElement('button'), sheet = document.createElement('div');
   root.id = 'ph'; nav.id = 'ph-nav'; fab.id = 'ph-play'; sheet.id = 'ph-sheet'; sheet.hidden = true;
-  fab.textContent = '♙ Play';
+  
   document.body.append(root, fab, nav, sheet);
-  const TABS = [['home', '⌂', 'Home'], ['puzzles', '✦', 'Puzzles'], ['learn', '🎓', 'Learn'], ['watch', '▷', 'Watch'], ['more', '☰', 'More']];
-  nav.innerHTML = TABS.map(t => `<a href="#${t[0]}"><b>${t[1]}</b>${t[2]}</a>`).join('');
+  // ic() is declared below, so the Play button is filled once it exists.
+  const TABS = [['home', 'Home'], ['puzzles', 'Puzzles'], ['learn', 'Learn'], ['watch', 'Watch'], ['more', 'More']];
+  nav.innerHTML = TABS.map(t => `<a href="#${t[0]}"><b>${ic(t[0])}${ic(t[0] + '-on')}</b>${t[1]}</a>`).join('') + '<s></s>';
+  // Drag along the bar: the highlight follows your finger and the tab opens on release.
+  const pill = nav.querySelector('s');
+  const tabAt = x => { const r = nav.getBoundingClientRect(); return Math.max(0, Math.min(4, (x - r.left) / r.width * 5 | 0)); };
+  const mark = i => { pill.style.transform = `translateX(${i * 100}%)`; nav.querySelectorAll('a').forEach((a, n) => a.classList.toggle('on', n === i)); };
+  let held = null;
+  nav.onpointerdown = e => { held = tabAt(e.clientX); nav.setPointerCapture(e.pointerId); mark(held); };
+  nav.onpointermove = e => { if (held === null) return; nav.classList.add('drag'); mark(held = tabAt(e.clientX)); };
+  nav.onpointerup = () => { if (held === null) return; const t = TABS[held][0]; held = null; nav.classList.remove('drag'); go(t); };
+  nav.onpointercancel = () => { held = null; nav.classList.remove('drag'); route(true); };
+  nav.ondragstart = e => e.preventDefault();
+  nav.onclick = e => { e.preventDefault(); if (!e.detail) go(e.target.closest('a').hash.slice(1)); }; // keyboard
+  const bones = (n, cls) => `<div class="bone ${cls}"></div>`.repeat(n);
+  if (matchMedia('(max-width:860px)').matches) window.transition = change => change(); // no page slides on phones
+  fab.innerHTML = ic('play') + 'Play';
+  const ICONS = { 'Import PGN': 'pgn', 'Analysis board': 'analysis', 'Opening explorer': 'openings', 'Board editor': 'editor', 'Scan a board': 'scan', Clock: 'clock', Players: 'players', Friends: 'friends', Profile: 'profile', Inbox: 'inbox', 'Team updates': 'team', Settings: 'settings', About: 'about', 'Challenge a friend': 'challenge', Correspondence: 'corr', 'Arena tournaments': 'arena', 'Play against computer': 'computer', 'Over the board': 'otb' };
   const name = () => window.myProfile().name || 'Guest';
   const go = h => { sheet.hidden = true; location.hash = h; };
   const on = (box, sel, run) => box.querySelectorAll(sel).forEach(e => e.onclick = () => run(e));
-  const row = (act, label, soon) => `<button class="ph-row" data-a="${act}"${soon ? ' disabled' : ''}>${label}<small>${soon ? 'Soon' : '›'}</small></button>`;
+  const row = (act, label, soon) => `<button class="ph-row" data-a="${act}"${soon ? ' disabled' : ''}><span>${ic(ICONS[label])}${label}</span><small>${soon ? 'Soon' : '›'}</small></button>`;
   const head = title => `<header><h1>${title}</h1><button class="ph-av">${esc(name()[0].toUpperCase())}</button></header>`;
   const soon = text => `<div class="ph-card ph-soon">${text}<br><small>Coming soon</small></div>`;
   const queue = tc => { sheet.hidden = true; window.closeLobby(); cpu = 'b'; findMatch(tc); };
@@ -24,13 +41,14 @@
   };
   function home() {
     const h = new Date().getHours();
-    const hi = h < 5 ? '🌙 Good night' : h < 12 ? '🌅 Good morning' : h < 18 ? '☀️ Good day' : h < 22 ? '🌆 Good evening' : '🌙 Good night';
-    const friends = window.social.data()?.friends || [];
+    const [sky, words] = h < 5 ? ['night', 'Good night'] : h < 12 ? ['morning', 'Good morning'] : h < 18 ? ['day', 'Good day'] : h < 22 ? ['evening', 'Good evening'] : ['night', 'Good night'];
+    const hi = ic(sky) + ' ' + words;
+    const data = window.social.data(), friends = data?.friends || [];
     const games = GameHistory.list().slice(0, 10);
     const ago = t => { const m = (Date.now() - t) / 60000 | 0; return m < 60 ? m + ' min ago' : m < 1440 ? (m / 60 | 0) + ' h ago' : (m / 1440 | 0) + ' d ago'; };
     root.innerHTML = head(`<span class="hi">${hi}, ${esc(name())}</span>`) +
-      `<div class="ph-tiles">${[['Bullet', '➤', 60], ['Blitz', '🔥', 300], ['Rapid', '🐇', 600]].map(t => `<button data-tc="${t[2]}">${t[0]}<b>${t[1]}</b>${t[2] / 60} min</button>`).join('')}</div>
-      <h2>Friends<a href="#social">More ›</a></h2><div class="ph-scroll">${friends.map(f => `<button class="ph-friend" data-f="${f.code}">${esc(f.name)}<small>${f.online ? 'Online · tap to challenge' : 'Offline'}</small></button>`).join('') || '<a class="ph-friend" href="#social">Add a friend</a>'}</div>
+      `<div class="ph-tiles">${[['Bullet', 'bullet', 60], ['Blitz', 'blitz', 300], ['Rapid', 'rapid', 600]].map(t => `<button data-tc="${t[2]}">${t[0]}<b>${ic(t[1])}</b>${t[2] / 60} min</button>`).join('')}</div>
+      <h2>Friends<a href="#social">More ›</a></h2><div class="ph-scroll">${friends.map(f => `<button class="ph-friend" data-f="${f.code}">${esc(f.name)}<small>${f.online ? 'Online · tap to challenge' : 'Offline'}</small></button>`).join('') || (data ? '<a class="ph-friend" href="#social">Add a friend</a>' : bones(2, 'ph-friend'))}</div>
       <h2>Open tournaments</h2>${soon('Tournaments')}<h2>Blog</h2>${soon('Our blog')}
       <h2>Recent games<a href="#history">More ›</a></h2><div class="ph-card">${games.map((g, i) => {
         const r = g.result === '*' ? ['…', ''] : g.result[1] === '/' ? ['Draw', ''] : !g.me ? [g.result, ''] : (g.result === '1-0') === (g.me === 'w') ? ['Won', 'win'] : ['Lost', 'loss'];
@@ -42,7 +60,7 @@
   }
 
   async function watch() {
-    root.innerHTML = head('Watch') + '<div class="ph-grid"><p>Loading…</p></div>';
+    root.innerHTML = head('Watch') + `<div class="ph-grid">${bones(4, 'board')}</div>`;
     const grid = root.querySelector('.ph-grid');
     let games;
     try { games = await (await fetch('/live')).json(); } catch (e) { grid.innerHTML = '<p>Couldn’t load games. Tap Watch to retry.</p>'; return; }
@@ -56,7 +74,7 @@
   }
 
   function more() {
-    root.innerHTML = head('♞ Chess') + '<h2>Tools</h2><div class="ph-card">' +
+    root.innerHTML = head(ic('logo') + ' Chess') + '<h2>Tools</h2><div class="ph-card">' +
       row('pgn', 'Import PGN') + row('analysis', 'Analysis board') + row('openings', 'Opening explorer') + row('editor', 'Board editor') + row('scan', 'Scan a board', true) + row('clock', 'Clock') +
       '</div><h2>Community</h2><div class="ph-card">' + row('players', 'Players') + row('social', 'Friends') +
       `</div><h2>${esc(name())}</h2><div class="ph-card">` + row('profile', 'Profile') + row('social', 'Inbox') + row('team', 'Team updates', true) + row('set', 'Settings') + '</div>';
@@ -172,7 +190,7 @@
       const t = setInterval(() => b[0].isConnected ? tick() : clearInterval(t), 200);
     },
     async players() {
-      root.innerHTML = head('Players') + '<div class="ph-card"><p>Loading…</p></div>';
+      root.innerHTML = head('Players') + `<div class="ph-card">${bones(4, 'line')}</div>`;
       const box = root.querySelector('.ph-card');
       window.social.start();
       const d = await window.social.sync({ action: 'players' });
@@ -183,8 +201,8 @@
 
   function playSheet() {
     const pill = (label, opts) => `<label>${label}<select>${opts}</select></label>`;
-    sheet.innerHTML = `<div><div class="ph-opts">${pill('Time control', '<option value="60">➤ 1+0</option><option value="300" selected>🔥 5+0</option><option value="600">🐇 10+0</option><option value="0">Unlimited</option>')}${pill('Variant', '<option>Standard</option>')}${pill('Game mode', '<option>Casual</option>')}${pill('Rating filter', '<option>Any</option>')}</div>
-      <button class="ph-go">Create a game</button><div class="ph-card">${row('friend', '👤 Challenge a friend') + row('corr', '✈ Correspondence', true) + row('arena', '🏆 Arena tournaments', true) + row('bots', '▣ Play against computer') + row('otb', '⛩ Over the board')}</div></div>`;
+    sheet.innerHTML = `<div><div class="ph-opts">${pill('Time control', '<option value="60">1+0</option><option value="300" selected>5+0</option><option value="600">10+0</option><option value="0">Unlimited</option>')}${pill('Variant', '<option>Standard</option>')}${pill('Game mode', '<option>Casual</option>')}${pill('Rating filter', '<option>Any</option>')}</div>
+      <button class="ph-go">Create a game</button><div class="ph-card">${row('friend', 'Challenge a friend') + row('corr', 'Correspondence', true) + row('arena', 'Arena tournaments', true) + row('bots', 'Play against computer') + row('otb', 'Over the board')}</div></div>`;
     sheet.hidden = false;
     const tc = () => +sheet.querySelector('select').value;
     sheet.querySelector('.ph-go').onclick = () => queue(tc());
@@ -218,7 +236,8 @@
     document.body.classList.toggle('ph-on', !!next);
     document.body.classList.toggle('ph-tab', tab);
     document.body.classList.toggle('ph-home', next === 'home');
-    nav.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.hash === '#' + next));
+    const at = TABS.findIndex(t => t[0] === next);
+    if (at >= 0) mark(at);
     if (next) { root.scrollTop = 0; PAGES[next](); }
   }
   root.addEventListener('click', e => { if (e.target.closest('.ph-av')) account(); });
