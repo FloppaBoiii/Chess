@@ -85,6 +85,7 @@ export class Room extends DurableObject {
     };
     const inv = me.invite && Date.now() - me.invite.at < 60000 ? me.invite : null;
     return Response.json({
+      players: m.action === 'players' ? [...await this.ctx.storage.list({ prefix: 'u:' })].filter(([k, u]) => k !== 'u:' + code && Date.now() - u.seen < 25000).slice(0, 50).map(([k, u]) => ({ code: k.slice(2), name: u.name })) : undefined,
       code, message, thread, unread: me.unread,
       friends: await Promise.all(me.friends.map(card)),
       requests: await Promise.all(me.requests.map(card)),
@@ -106,7 +107,7 @@ export class Room extends DurableObject {
     if (!room || ((await s.get('seats')) || []).length < 2) return;
     const info = (await s.get('end')) ? null : {
       w: (await s.get('profile:w'))?.name || 'Guest', b: (await s.get('profile:b'))?.name || 'Guest',
-      moves: ((await s.get('moves')) || []).length, at: Date.now() };
+      list: (await s.get('moves')) || [], at: Date.now() };
     await this.env.ROOMS.get(this.env.ROOMS.idFromName('social')).liveReport(room, info);
   }
 
