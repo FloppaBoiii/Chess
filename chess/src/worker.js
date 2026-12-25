@@ -140,6 +140,7 @@ export class Room extends DurableObject {
       if (i === 0) { // the creator picks the time control
         const tc = timeControl(new URL(request.url));
         await this.ctx.storage.put('clock', { tc, w: tc * 1000, b: tc * 1000, since: null });
+        await this.ctx.storage.put('flip', url.searchParams.get('color') === 'b');
       }
     }
     if (i < 0) {
@@ -147,7 +148,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ t: 'full' }));
       server.close(1000, 'full');
     } else {
-      const color = 'wb'[i];
+      const color = ((await this.ctx.storage.get('flip')) ? 'bw' : 'wb')[i];
       for (const old of this.ctx.getWebSockets(color)) old.close(1000, 'replaced');
       this.ctx.acceptWebSocket(server, [color]);
       const moves = (await this.ctx.storage.get('moves')) || [];
