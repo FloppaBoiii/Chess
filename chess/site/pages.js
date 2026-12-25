@@ -31,8 +31,8 @@
   }
 
   const wallStyle = document.head.appendChild(document.createElement('style'));
-  const wallpaper = data => wallStyle.textContent = data
-    ? `html:root:root body{background:linear-gradient(rgba(5,10,5,.25),rgba(5,10,5,.45)),url("${data}") center/cover fixed!important}` : '';
+  const wallpaper = data => document.documentElement.style[data ? 'setProperty' : 'removeProperty']('--wall', data ? `url("${data}")` : '') + (wallStyle.textContent = data
+    ? `html:root:root body{background:linear-gradient(rgba(5,10,5,.25),rgba(5,10,5,.45)),url("${data}") center/cover fixed!important}` : '');
   wallpaper(read(WALL));
 
   // The Settings window: replace the "coming soon" background choice.

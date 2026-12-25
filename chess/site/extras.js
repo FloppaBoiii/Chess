@@ -71,6 +71,13 @@
     const off = (p, v) => box.querySelector('.' + p).classList.toggle('off', v);
     off('bot', !!online && !net?.on?.length);
     off('top', !!online && !net?.on?.includes(net.color === 'w' ? 'b' : 'w'));
+    if (net?.watching) {
+      for (const [p, c] of [['top', flipped ? 'w' : 'b'], ['bot', flipped ? 'b' : 'w']]) {
+        const o = net.players?.[c];
+        set(p, o?.name || 'Guest', c === 'w' ? 'White' : 'Black'); picture(p, o?.pic); off(p, !net.on?.includes(c));
+      }
+      return;
+    }
     picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
     if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }

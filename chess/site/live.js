@@ -49,9 +49,11 @@
     };
     const apply = u => play(8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase());
     const finish = e => {
-      over = true; end = e;
+      if (me.done) return;
+      me.done = true; over = true; end = e;
       title += e.winner ? ': ' + (e.winner === 'w' ? 'White' : 'Black') + ' won' : ': draw';
       document.getElementById('status').textContent = me.status();
+      window.showResult();
     };
     net = me; bot = false; init();
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + room + '?watch=1');
@@ -66,6 +68,7 @@
         if (m.end) finish(m.end);
       } else if (m.t === 'move') { skipCine(); apply(m.uci); }
       else if (m.t === 'end') finish(m.end);
+      else if (m.t === 'peers') { me.players = m.players; me.on = m.on; window.updateCards(); }
     };
     ws.onclose = () => { if (net === me && !over) note('Lost the live feed. Open Watch to rejoin.'); };
   }

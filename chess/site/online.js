@@ -58,11 +58,11 @@
   }
   window.findMatch=findMatch;
   window.rejoin=room=>{window.closeLobby?.();join(room);};
-  window.playFriend=(tc=0)=>{
-    if(net&&!over&&!net.random&&!net.searching&&net.tc===tc){card.classList.remove('closed');return;}
-    join(crypto.randomUUID().slice(0,8),false,tc);
+  window.playFriend=(tc=0,color='w')=>{
+    if(net&&!over&&!net.random&&!net.searching&&net.tc===tc&&net.color===color){card.classList.remove('closed');return;}
+    join(crypto.randomUUID().slice(0,8),false,tc,color);
   };
-  function join(room,random,tc=0){
+  function join(room,random,tc=0,want='w'){
     skipCine();leaveOnline();
     let token;
     try{token=sessionStorage.getItem('seat-'+room);}catch(e){}
@@ -120,7 +120,7 @@
       play(8-+u[1],FL.indexOf(u[0]),8-+u[3],FL.indexOf(u[2]),u[4]&&u[4].toUpperCase());
     }
     function connect(){
-      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+room+'?token='+token+'&tc='+tc);
+      ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+room+'?token='+token+'&tc='+tc+'&color='+want);
       ws.onmessage=e=>{
         if(net!==me)return;
         const m=JSON.parse(e.data);

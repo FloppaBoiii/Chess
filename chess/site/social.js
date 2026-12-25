@@ -51,12 +51,46 @@
     setTimeout(() => bar.hidden = true, 60000);
   }
 
-  function invite(friend) {
-    window.closeLobby();
-    leaveOnline();
-    window.playFriend(0);
-    const room = new URLSearchParams(location.search).get('room');
-    sync({ action: 'invite', code: friend.code, room });
+  function dialog(html) {
+    const m = el('div', '', 'mdl ch');
+    m.innerHTML = '<div class="card"><button class="x" aria-label="Close">&times;</button>' + html + '</div>';
+    m.onclick = e => { e.stopPropagation(); if (e.target === m || e.target.className === 'x') m.remove(); };
+    document.body.append(m);
+    return m.firstChild;
+  }
+  // Pick time control and colour, then create the game (and invite the friend, if any).
+  function invite(friend, tc = 0) {
+    const d = dialog(`<h2></h2><label>Time control <select class="t"><option value="0">Unlimited</option><option value="60">1 min</option><option value="300">5 min</option><option value="600">10 min</option></select></label>
+      <label>Your colour <select class="c"><option value="r">Random</option><option value="w">White</option><option value="b">Black</option></select></label><button class="go"></button>`);
+    const q = s => d.querySelector(s);
+    q('h2').textContent = friend ? 'Challenge ' + friend.name : 'Play by link';
+    q('.t').value = tc;
+    q('.go').textContent = friend ? 'Send challenge' : 'Create link';
+    q('.go').onclick = () => {
+      const time = +q('.t').value, pick = q('.c').value, color = pick === 'r' ? (Math.random() < .5 ? 'w' : 'b') : pick;
+      d.parentNode.remove();
+      window.closeLobby(); leaveOnline();
+      window.playFriend(time, color);
+      if (friend) sync({ action: 'invite', code: friend.code, room: new URLSearchParams(location.search).get('room') });
+    };
+  }
+  function menu(tc = 0) {
+    const d = dialog('<h2>Play a friend</h2><button>Send a link</button><button>Choose a friend</button>');
+    const [, link, pick] = d.querySelectorAll('button');
+    link.onclick = () => { d.parentNode.remove(); invite(null, tc); };
+    pick.onclick = async () => {
+      link.remove(); pick.remove();
+      const wait = el('p', 'Loading friends…'); d.append(wait);
+      start();
+      const got = await sync();
+      if (!got) { wait.textContent = 'Couldn’t load friends. Close this and try again.'; return; }
+      wait.remove();
+      for (const f of got.friends) {
+        const b = btn(f.name + (f.online ? '' : ' (offline)'), () => { d.parentNode.remove(); invite(f, tc); });
+        b.disabled = !f.online; d.append(b);
+      }
+      if (!got.friends.length) d.append(btn('Add a friend first', () => { d.parentNode.remove(); window.closeLobby(); location.hash = 'social'; }));
+    };
   }
 
   function openThread(f) {
@@ -116,7 +150,7 @@
     list.replaceChildren(...rows);
   }
 
-  window.social = { start, sync, invite, data: () => data };
+  window.social = { start, sync, invite, menu, data: () => data };
   window.PAGES['#social'] = box => {
     box.innerHTML = `<h2>Friends</h2><p>Your friend code: <b id="so-code">…</b> <button id="so-copy">Copy</button></p>
       <div id="so-add"><input id="so-input" maxlength="8" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="off"><button id="so-go">Add</button></div>

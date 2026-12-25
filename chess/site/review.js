@@ -15,6 +15,22 @@
     if (!left[side]) window.finishGame({ winner: side === 'w' ? 'b' : 'w', reason: 'timeout' });
   }, 200);
 
+  const SYM = { Brilliant: '!!', Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
+  // Material the side to move can win by capturing on (r, c), cheapest attacker first.
+  const gain = (pos, r, c) => {
+    let from, low = 1e3;
+    pos.b.forEach((row, i) => row.forEach((p, j) => {
+      const v = p && (VAL[p[1]] || 100);
+      if (p && p[0] === pos.turn && v < low && legal(pos, i, j).some(m => m[0] === r && m[1] === c)) { from = [i, j]; low = v; }
+    }));
+    return from ? Math.max(0, VAL[pos.b[r][c][1]] - gain(mv(pos, ...from, r, c), r, c)) : 0;
+  };
+  // A piece offered for at least two points more than it took.
+  const sacrifice = (before, after, u) => {
+    const r = 8 - u[3], c = FL.indexOf(u[2]);
+    return !'PK'.includes(after.b[r][c][1]) && gain(after, r, c) - (before.b[r][c] ? VAL[before.b[r][c][1]] : 0) >= 2;
+  };
+
   window.reviewGame = () => {
     document.getElementById('rv')?.remove();
     if (!U.length) return;
@@ -34,7 +50,8 @@
         return `<i class="${((k >> 3) + k) % 2 ? 'd' : ''}${hit ? ' hit' : ''}"${x ? ` style="background-image:url(img/pieces/${x}.png)"` : ''}></i>`;
       });
       box.querySelector('.mini').innerHTML = (flipped ? cells.reverse() : cells).join('');
-      box.querySelector('.rv-move').textContent = at ? `${Math.ceil(at / 2)}${at % 2 ? '.' : '…'} ${sans[at - 1]}${notes[at - 1] ? ' · ' + notes[at - 1] : ''}` : 'Start position';
+      box.querySelector('.rv-move').className = 'rv-move ' + (notes[at - 1]?.split(',')[0] || '');
+      box.querySelector('.rv-move').textContent = at ? `${Math.ceil(at / 2)}${at % 2 ? '.' : '…'} ${sans[at - 1]}${notes[at - 1] ? ' ' + SYM[notes[at - 1].split(',')[0]] + ' · ' + notes[at - 1] : ''}` : 'Start position';
       box.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === at));
     };
     box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => show(at + +b.dataset.d));
@@ -78,14 +95,16 @@
       const list = moves.map((u, n) => {
         const c = n % 2 ? 'b' : 'w';
         const drop = Math.max(0, (found[n].win - found[n + 1].win) * (c === 'w' ? 1 : -1));
-        const tag = u === found[n].best ? 'Best' : drop > 30 ? 'Blunder' : drop > 20 ? 'Mistake' : drop > 10 ? 'Inaccuracy' : 'Good';
+        const sign = c === 'w' ? 1 : -1, mover = x => 50 + (x - 50) * sign;
+        const brilliant = (u === found[n].best || drop <= 2) && mover(found[n].win) <= 95 && mover(found[n + 1].win) >= 45 && sacrifice(positions[n], positions[n + 1], u);
+        const tag = brilliant ? 'Brilliant' : u === found[n].best ? 'Best' : drop > 30 ? 'Blunder' : drop > 20 ? 'Mistake' : drop > 10 ? 'Inaccuracy' : 'Good';
         acc[c].push(u === found[n].best ? 100 : Math.max(0, Math.min(100, 103.17 * Math.exp(-.0435 * drop) - 3.17)));
         bad[c][tag] = (bad[c][tag] || 0) + 1;
-        notes[n] = tag + (u === found[n].best ? '' : `, engine preferred ${found[n].best.slice(0, 2)} to ${found[n].best.slice(2, 4)}`);
-        return `<button data-n="${n + 1}" class="${tag}">${n % 2 ? '' : (n / 2 + 1) + '. '}${sans[n]} <small>${tag}</small></button>`;
+        notes[n] = tag + (u === found[n].best || brilliant ? '' : `, engine preferred ${found[n].best.slice(0, 2)} to ${found[n].best.slice(2, 4)}`);
+        return (n % 2 ? '' : `<span>${n / 2 + 1}.</span>`) + `<button title="${tag}" data-n="${n + 1}" class="${tag}">${sans[n]} <b>${SYM[tag]}</b></button>`;
       }).join('');
       const line = (c, name) => `<p>${name}: <b>${acc[c].length ? Math.round(acc[c].reduce((a, b) => a + b) / acc[c].length) : 100}%</b> accuracy · ${bad[c].Inaccuracy || 0} inaccuracies, ${bad[c].Mistake || 0} mistakes, ${bad[c].Blunder || 0} blunders</p>`;
-      out.innerHTML = line('w', 'White') + line('b', 'Black') + `<div class="rv-list">${list}</div>`;
+      out.innerHTML = line('w', 'White') + line('b', 'Black') + `<p class="rv-key">${Object.keys(SYM).map(k => `<span class="${k}">${SYM[k]} ${k}</span>`).join(' ')}</p><div class="rv-list">${list}</div>`;
       out.querySelectorAll('[data-n]').forEach(b => b.onclick = () => show(+b.dataset.n));
       show(at);
     }

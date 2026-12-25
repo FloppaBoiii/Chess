@@ -228,7 +228,7 @@
       const a = e.dataset.a;
       if (a === 'bots') { window.botTc = tc(); go('bots'); }
       else if (a === 'otb') local();
-      else { const t = tc(); sheet.hidden = true; window.closeLobby(); cpu = 'b'; playFriend(t); }
+      else { const t = tc(); sheet.hidden = true; window.social.menu(t); }
     });
   }
   function account() {

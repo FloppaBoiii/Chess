@@ -46,7 +46,7 @@
     const game = {
       id, started, updated: Date.now(),
       mode: net ? 'online' : bot ? 'cpu' : '2p',
-      opp: net?.opp?.name, me: mySide(),
+      opp: net?.opp?.name || list().find(g => g.id === id)?.opp, me: mySide(),
       elo: bot ? SF.elo : null,
       cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)
@@ -95,7 +95,7 @@
   }
 
   const label = g => {
-    const who = g.mode === 'cpu' ? 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' : '2 players';
+    const who = g.mode === 'cpu' ? 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' + (g.opp ? ' vs ' + g.opp.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : '') : '2 players';
     const res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }[g.result];
     const n = Math.ceil(g.moves.length / 2);
     return '<b>' + res + '</b> · ' + who + '<br><small>' + new Date(g.started).toLocaleString() +

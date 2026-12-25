@@ -70,7 +70,7 @@
     };
     box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { time = b.dataset.c; list.open = false; set(); });
     go.onclick = () => { close(); cpu = 'b'; findMatch(SECONDS[time]); };
-    $('lb-friend').onclick = () => { close(); cpu = 'b'; playFriend(SECONDS[time]); };
+    $('lb-friend').onclick = () => { window.social.menu(SECONDS[time]); };
     set();
   }
 

@@ -20,27 +20,30 @@
     if (!over) return;
     if (cine) { timer = setTimeout(show, 200); return; } // let the cutscene finish
     const { winner, reason } = end, mate = reason === 'checkmate';
-    const me = mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? 'Stockfish' : 'your friend';
+    const watching = !!net?.watching, me = watching ? null : mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? 'Stockfish' : 'your friend';
     const color = winner === 'w' ? 'White' : 'Black';
-    const title = !winner ? 'It’s a draw' : !me ? color + ' wins!' : winner === me ? 'You beat ' + name + '!' : 'You lost to ' + name;
+    const title = !winner ? 'It’s a draw' : !me ? (watching && esc(net.players?.[winner]?.name || '') || color) + ' wins!' : winner === me ? 'You beat ' + name + '!' : 'You lost to ' + name;
     const line = !winner ? 'Nobody takes this one. Go again?' : me && winner !== me ? 'Tough one. Ready for another try?' : 'Nice game. Ready for another?';
     card.innerHTML = `<div class="rs"><button class="rs-x" aria-label="Close">&times;</button>
       <h2>${winner && (!me || winner === me) ? '🏆 ' : ''}${title}</h2><small>By ${reason}</small>
       <div class="rs-say"><span class="pa"></span><p>${line}</p></div>
-      <div class="rs-btns"><button class="rs-new">${bot && !net ? 'New bot' : 'New game'}</button>
-      <button class="rs-re"${net ? ' disabled' : ''}>${net ? 'Rematch (soon)' : 'Rematch'}</button><button class="rs-rev">Game review</button></div></div>`;
+      <div class="rs-btns"><button class="rs-new">${watching ? 'More games' : bot && !net ? 'New bot' : 'New game'}</button>
+      <button class="rs-re"${watching ? ' hidden' : ''}${net ? ' disabled' : ''}>${net ? 'Rematch (soon)' : 'Rematch'}</button><button class="rs-rev">Game review</button></div></div>`;
     card.hidden = false;
     card.querySelector('.rs-x').onclick = hide;
     card.querySelector('.rs-rev').onclick = () => { hide(); window.reviewGame(); };
     card.querySelector('.rs-re').onclick = () => { skipCine(); init(); next(); };
     card.querySelector('.rs-new').onclick = () => {
       hide();
-      if (net) location.hash = 'online';
+      if (watching) { leaveOnline(); init(); location.hash = 'watch'; }
+      else if (net) location.hash = 'online';
       else if (bot) { started = false; init(); location.hash = 'bots'; }
       else init();
     };
     (winner ? [523, 392, 262] : [392, 392]).forEach((f, i) => tone(f, i * .18, .45, 'square', .12));
   }
+
+  window.showResult = show;
 
   // Resignation or agreed draw.
   window.finishGame = e => {
