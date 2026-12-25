@@ -659,5 +659,15 @@ body.ph-on #side{z-index:50}
 #rv .rv-list{grid-template-columns:auto 1fr 1fr;gap:2px 4px;align-items:center;max-height:45vh;overflow-y:auto;font-size:14px}
 #rv .rv-list button{padding:3px 8px}.rv-key{font-size:12px}.rv-key span{white-space:nowrap}
 #rv .Brilliant,#rv .rv-list .Brilliant b{color:#2fd6c3}#rv .Best{color:#8fd14f}#rv .Good{color:#b7d9a0}#rv .Inaccuracy{color:#f2ce4b}#rv .Mistake{color:#f59a3c}#rv .Blunder{color:#ff6257}
-.sq.hung{box-shadow:inset 0 0 0 4px #ff4d3d;animation:hung .5s ease-in-out infinite alternate}.sq.hung .pc{animation:shiver .25s linear infinite}
-@keyframes hung{to{box-shadow:inset 0 0 22px 6px #ff4d3d}}@keyframes shiver{25%{rotate:-6deg}75%{rotate:6deg}}
+:root[data-set="2"] .pc.wK{background-image:url(img/pieces2/wK.png)}
+:root[data-set="2"] .pc.wQ{background-image:url(img/pieces2/wQ.png)}
+:root[data-set="2"] .pc.wR{background-image:url(img/pieces2/wR.png)}
+:root[data-set="2"] .pc.wB{background-image:url(img/pieces2/wB.png)}
+:root[data-set="2"] .pc.wN{background-image:url(img/pieces2/wN.png)}
+:root[data-set="2"] .pc.wP{background-image:url(img/pieces2/wP.png)}
+:root[data-set="2"] .pc.bK{background-image:url(img/pieces2/bK.png)}
+:root[data-set="2"] .pc.bQ{background-image:url(img/pieces2/bQ.png)}
+:root[data-set="2"] .pc.bR{background-image:url(img/pieces2/bR.png)}
+:root[data-set="2"] .pc.bB{background-image:url(img/pieces2/bB.png)}
+:root[data-set="2"] .pc.bN{background-image:url(img/pieces2/bN.png)}
+:root[data-set="2"] .pc.bP{background-image:url(img/pieces2/bP.png)}

@@ -112,8 +112,15 @@
     if (body.querySelector('#look')) return;
     body.insertAdjacentHTML('beforeend',
       '<label class="look">Theme<select id="look"><option value="default">Default (forest)</option><option value="dark">Dark</option><option value="light">Light</option></select></label>' +
-      '<label class="look">Chess pieces<select><option>Current set</option><option disabled>Set 2 (soon)</option><option disabled>Set 3 (soon)</option></select></label>' +
+      '<label class="look">Chess pieces<select id="pset"><option value="1">Current set</option><option value="2">Classic</option></select></label>' +
       '<label class="look">Background<select><option>Theme default</option><option disabled>Import image (soon)</option></select></label>');
+    const ps = body.querySelector('#pset');
+    ps.value = root.dataset.set;
+    ps.onchange = () => {
+      root.dataset.set = ps.value;
+      try { localStorage.setItem('pieceSet', ps.value); } catch (e) {}
+      loadPieces();
+    };
     const sel = body.querySelector('#look');
     sel.value = root.dataset.look;
     sel.addEventListener('change', () => {
