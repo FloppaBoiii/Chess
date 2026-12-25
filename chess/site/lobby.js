@@ -24,7 +24,8 @@
         <button data-s="w" aria-label="Play White"><i class="pc wK"></i></button>
         <button data-s="r" aria-label="Random color">?</button>
         <button data-s="b" aria-label="Play Black"><i class="pc bK"></i></button></div>
-      <button class="lb-go">Play</button>`;
+      <button class="lb-go">Play</button>
+      <button class="lb-menu" id="lb-me">Play vs FloppaBoii 🇩🇿</button>`;
     const r = $('lb-range');
     const show = () => {
       $('lb-tier').textContent = TIERS.find(t => +r.value < t[0])[1];
@@ -45,12 +46,22 @@
     });
     box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { side = b.dataset.s; pick('[data-s]', 's', side); });
     pick('[data-s]', 's', side);
-    box.querySelector('.lb-go').onclick = () => {
+    const start = me => {
+      window.meBot = me;
       const mine = side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side;
       close(); leaveOnline(); skipCine(); cancelDrag();
       window.botTc = +$('lb-tc').value;
       cpu = mine === 'w' ? 'b' : 'w'; bot = true;
       started = true; init(); next();
+    };
+    box.querySelector('.lb-go').onclick = () => start(false);
+    $('lb-me').onclick = async () => {
+      const btn = $('lb-me');
+      btn.disabled = true; btn.textContent = 'Loading your games…';
+      try {
+        await window.ME.ready(t => btn.textContent = t);
+        if (btn.isConnected) start(true);
+      } catch (e) { btn.disabled = false; btn.textContent = 'Couldn’t load games. Tap to retry'; }
     };
   }
 

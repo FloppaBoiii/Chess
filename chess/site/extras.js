@@ -81,7 +81,7 @@
     picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
     if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }
-    else { set('top', 'Stockfish', 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
+    else { set('top', window.meBot ? 'FloppaBoii 🇩🇿' : 'Stockfish', window.meBot ? 'Your bot' : 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
   };
   window.updateCards = update;
   const watch = new MutationObserver(update);

@@ -48,6 +48,7 @@
       mode: net ? 'online' : bot ? 'cpu' : '2p',
       opp: net?.opp?.name || list().find(g => g.id === id)?.opp, me: mySide(),
       elo: bot ? SF.elo : null,
+      vsMe: bot && !!window.meBot,
       cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)
       san: S.slice(),   // e.g. "e4", "Nf3" (for displaying)
@@ -75,7 +76,7 @@
   // Put a saved game back on the board.
   function open(g) {
     closeModal(); leaveOnline(); skipCine(); cancelDrag();
-    bot = g.mode === 'cpu'; started = true; window.botTc = 0; window.closeLobby?.();
+    bot = g.mode === 'cpu'; window.meBot = !!g.vsMe; started = true; window.botTc = 0; window.closeLobby?.();
     if (bot) { SF.elo = g.elo; cpu = g.cpu || 'b'; }
     init(); // clean board
     for (const m of g.moves) {
@@ -95,7 +96,7 @@
   }
 
   const label = g => {
-    const who = g.mode === 'cpu' ? 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' + (g.opp ? ' vs ' + g.opp.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : '') : '2 players';
+    const who = g.mode === 'cpu' ? g.vsMe ? 'vs FloppaBoii bot' : 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' + (g.opp ? ' vs ' + g.opp.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : '') : '2 players';
     const res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }[g.result];
     const n = Math.ceil(g.moves.length / 2);
     return '<b>' + res + '</b> · ' + who + '<br><small>' + new Date(g.started).toLocaleString() +

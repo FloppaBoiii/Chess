@@ -20,7 +20,7 @@
     if (!over) return;
     if (cine) { timer = setTimeout(show, 200); return; } // let the cutscene finish
     const { winner, reason } = end, mate = reason === 'checkmate';
-    const watching = !!net?.watching, me = watching ? null : mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? 'Stockfish' : 'your friend';
+    const watching = !!net?.watching, me = watching ? null : mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? (window.meBot ? 'FloppaBoii' : 'Stockfish') : 'your friend';
     const color = winner === 'w' ? 'White' : 'Black';
     const title = !winner ? 'It’s a draw' : !me ? (watching && esc(net.players?.[winner]?.name || '') || color) + ' wins!' : winner === me ? 'You beat ' + name + '!' : 'You lost to ' + name;
     const line = !winner ? 'Nobody takes this one. Go again?' : me && winner !== me ? 'Tough one. Ready for another try?' : 'Nice game. Ready for another?';
