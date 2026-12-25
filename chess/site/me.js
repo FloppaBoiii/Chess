@@ -3,6 +3,7 @@
   const USER = 'FloppaBoii', KEY = 'meBot2', WANT = 600;
   const GAP = 100;       // skip games where the opponent is this much lower rated (trolling)
   const BOOK_PLIES = 40; // how deep your own moves are remembered
+  const MAX_DROP = 120;  // raise for more mistakes, lower for fewer
   let data = null, loading = null, eng = null;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 
@@ -115,14 +116,17 @@
     if (stale()) return;
     let u;
     const known = data.book[keyOf(pos)];
-    if (known) u = weighted(Object.entries(known));
+    const seen = known ? Object.values(known).reduce((a, b) => a + b, 0) : 0;
+    if (known && (ply < 16 || seen > 1)) u = weighted(Object.entries(known));
     else {
       const list = await candidates();
       if (stale() || !list.length) return;
       const h = data.habits[phase(ply)], n = h.n || 1;
-      // Lower rating = more willing to pick a worse move.
-      const loose = Math.max(25, Math.min(200, (2200 - data.rating) / 8));
-      u = weighted(list.map(c => {
+      // Lower rating = more willing to pick a worse move, within limits.
+      const loose = Math.max(15, Math.min(45, (2200 - data.rating) / 25));
+      // Never consider a move that is much worse than the best one (100 = one pawn).
+      const sound = list.filter(c => list[0].cp - c.cp <= MAX_DROP);
+      u = weighted(sound.map(c => {
         const fc = FL.indexOf(c.u[0]), fr = 8 - c.u[1], tc = FL.indexOf(c.u[2]), tr = 8 - c.u[3];
         const np = mv(pos, fr, fc, tr, tc, c.u[4]?.toUpperCase());
         let w = Math.exp((c.cp - list[0].cp) / loose) * (h[pos.b[fr][fc][1]] / n + .05);
