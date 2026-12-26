@@ -3,7 +3,7 @@
   const phone = matchMedia('(max-width:860px)');
   const box = document.createElement('div');
   box.id = 'say'; box.hidden = true; box.setAttribute('role', 'status');
-  box.innerHTML = '<img alt=""><p></p>';
+  box.innerHTML = '<p></p>';
   document.body.appendChild(box);
   let seen = -1, gen = -1, spoke = -9, timer, used = new Set(), ended = false;
 
@@ -15,7 +15,6 @@
   function show(text) {
     const card = document.querySelector('#players .top');
     if (!card) return;
-    box.querySelector('img').src = window.mePic(window.meElo);
     box.querySelector('p').textContent = text;
     box.hidden = false;
     box.style.top = Math.max(60, card.getBoundingClientRect().top - box.offsetHeight - 6) + 'px';

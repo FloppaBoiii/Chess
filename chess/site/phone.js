@@ -243,7 +243,7 @@
     fetch('/live').then(() => { const p = $('ph-ping'); if (p) p.textContent = 'Ping ' + (Date.now() - at) + ' ms'; }, () => {});
   }
 
-  const PAGES = { home, watch, more, puzzles: () => { root.innerHTML = head('Puzzles') + '<button class="lb-go">Solve puzzles</button>'; root.querySelector('.lb-go').onclick = () => window.openPuzzles(); }, learn: () => root.innerHTML = head('Learn') + soon('Lessons'), ...TOOLS };
+  const PAGES = { home, watch, more, puzzles: () => setTimeout(() => window.openPuzzles()), learn: () => root.innerHTML = head('Learn') + soon('Lessons'), ...TOOLS };
   let page = null;
   function route(force) {
     const h = location.hash.slice(1), next = PAGES[h] ? h : '';

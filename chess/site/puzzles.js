@@ -1,10 +1,11 @@
 // Puzzles from the Lichess puzzle database (CC0), with your own puzzle rating.
 (() => {
   const KEY = 'puzzleState';
-  let st = { r: 0, n: 0, streak: 0, seen: [], cur: null, scored: false };
+  let st = { r: 0, n: 0, streak: 0, seen: [], list: [], at: 0 }; // list: {id, s} with s 0 new, 1 solved, 2 missed
   try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  let all, el, pos, line, step, flip, sel, pz, busy, token = 0;
+  const PER_ROW = 10;
+  let all, el, line, step, pz, item, wrong, loading, fx, token = 0;
 
   function fromFen(fen) {
     const [rows, turn, castle, ep] = fen.split(' ');
@@ -14,85 +15,130 @@
   }
   const coords = u => [8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase()];
 
-  // Elo: beating a harder puzzle earns more. Ratings move faster for the first 30.
-  function score(win) {
-    if (st.scored) return;
-    const before = st.r, k = st.n < 30 ? 80 : 32;
-    const expected = 1 / (1 + 10 ** ((pz[3] - st.r) / 400));
-    st.r = Math.max(0, Math.round(st.r + k * ((win ? 1 : 0) - expected)));
-    st.n++; st.streak = win ? st.streak + 1 : 0; st.scored = true;
-    save();
-    const d = st.r - before;
-    el.querySelector('#pzr').textContent = st.r + (d ? (d > 0 ? ' +' : ' ') + d : '');
+  function sound(good) {
+    const c = audio(); if (!c || !sndOn) return;
+    (good ? [[660, 0], [880, .1], [1320, .2]] : [[220, 0], [150, .14]]).forEach(([f, at]) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+      o.type = good ? 'triangle' : 'sawtooth'; o.frequency.value = f;
+      g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + .2);
+    });
   }
   const say = t => el.querySelector('#pzs').textContent = t;
+  const you = () => (cpu === 'w' ? 'Black' : 'White') + ' to play';
 
-  function draw(last) {
-    const board = el.querySelector('#pzb'), targets = sel ? legal(pos, ...sel) : [];
-    board.innerHTML = '';
-    for (let i = 0; i < 64; i++) {
-      const r = flip ? 7 - (i >> 3) : i >> 3, c = flip ? 7 - i % 8 : i % 8, q = document.createElement('button');
-      q.className = ((r + c) % 2 ? 'd' : 'l') + (sel && sel[0] === r && sel[1] === c || last && (last[0] === r && last[1] === c || last[2] === r && last[3] === c) ? ' hi' : '') + (sel && has(targets, r, c) ? ' to' : '');
-      q.setAttribute('aria-label', FL[c] + (8 - r));
-      if (pos.b[r][c]) q.innerHTML = `<i class="pc ${pos.b[r][c]}"></i>`;
-      q.onclick = () => tap(r, c);
-      board.appendChild(q);
-    }
-  }
-  const apply = m => { pos = mv(pos, ...m); sel = null; draw(m); };
-
-  function tap(r, c) {
-    if (busy || step >= line.length) return;
-    if (pos.b[r][c]?.[0] === pos.turn) { sel = [r, c]; return draw(); }
-    if (!sel || !has(legal(pos, ...sel), r, c)) return;
-    const want = coords(line[step]), [fr, fc] = sel;
-    const pr = pos.b[fr][fc][1] === 'P' && (r === 0 || r === 7) ? want[4] || 'Q' : undefined;
-    const np = mv(pos, fr, fc, r, c, pr);
-    const mate = inCheck(np.b, np.turn) && !hasMoves(np);
-    if (!mate && !(fr === want[0] && fc === want[1] && r === want[2] && c === want[3])) {
-      score(false); sel = null; draw(); return say('Not that one. Try again.');
-    }
-    apply([fr, fc, r, c, pr]);
-    step = mate ? line.length : step + 1;
-    if (step >= line.length) { score(true); st.cur = null; save(); say('Solved! 🎉'); return; }
-    say('Good move…'); busy = true;
-    const t = token;
-    setTimeout(() => { if (t !== token) return; apply(coords(line[step++])); busy = false; say('Keep going.'); }, 500);
+  function panel() {
+    el.querySelector('#pzr').textContent = st.r;
+    el.querySelector('#pzi').textContent = 'Puzzle ' + pz[3] + ' · streak ' + st.streak;
+    el.querySelector('#pzt').textContent = you();
+    const rows = el.querySelector('#pzg');
+    rows.innerHTML = '';
+    st.list.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.className = 's' + it.s + (i === st.at ? ' on' : '');
+      b.setAttribute('aria-label', 'Puzzle ' + (i + 1) + [', not solved yet', ', solved', ', missed'][it.s]);
+      b.onclick = () => load(i);
+      rows.appendChild(b);
+    });
   }
 
-  function next(skip) {
-    if (skip && st.cur) { score(false); st.cur = null; }
-    pz = all.find(p => p[0] === st.cur);
-    if (!pz) {
-      const seen = new Set(st.seen), target = Math.max(st.r, all[0][3]);
-      let pool = [];
-      for (let gap = 100; !pool.length && gap <= 3200; gap *= 2) pool = all.filter(p => !seen.has(p[0]) && Math.abs(p[3] - target) <= gap);
-      if (!pool.length) { st.seen = []; pool = all; }
-      pz = pool[Math.random() * pool.length | 0];
-      st.cur = pz[0]; st.scored = false; st.seen.push(pz[0]); save();
-    }
-    token++; line = pz[2].split(' '); pos = fromFen(pz[1]); flip = pos.turn === 'w'; step = 1; sel = null; busy = true;
-    draw(); el.querySelector('#pzr').textContent = st.r;
-    el.querySelector('#pzi').textContent = 'Puzzle rating ' + pz[3] + ' · streak ' + st.streak;
-    say((flip ? 'Black' : 'White') + ' to play. Find the best move.');
-    const t = token;
-    setTimeout(() => { if (t !== token) return; apply(coords(line[0])); busy = false; }, 600);
+  // Elo: beating a harder puzzle earns more. Only the first try on each puzzle counts.
+  function score(win) {
+    if (item.s) return;
+    const k = st.n < 30 ? 80 : 32, expected = 1 / (1 + 10 ** ((pz[3] - st.r) / 400));
+    st.r = Math.max(0, Math.round(st.r + k * ((win ? 1 : 0) - expected)));
+    st.n++; st.streak = win ? st.streak + 1 : 0; item.s = win ? 1 : 2;
+    save(); panel();
   }
+
+  // Adds a new gray box; after three full rows the oldest row leaves.
+  function add() {
+    const seen = new Set(st.seen), target = Math.max(st.r, all[0][3]);
+    let pool = [];
+    for (let gap = 100; !pool.length && gap <= 3200; gap *= 2) pool = all.filter(p => !seen.has(p[0]) && Math.abs(p[3] - target) <= gap);
+    if (!pool.length) { st.seen = []; pool = all; }
+    const p = pool[Math.random() * pool.length | 0];
+    st.seen.push(p[0]); st.list.push({ id: p[0], s: 0 });
+    if (st.list.length > PER_ROW * 3) st.list.splice(0, PER_ROW);
+    load(st.list.length - 1);
+  }
+
+  // Put a puzzle on the game board and play the opponent's last move.
+  function load(i) {
+    st.at = i; item = st.list[i]; pz = all.find(p => p[0] === item.id); save();
+    const t = ++token, pos = fromFen(pz[1]);
+    line = pz[2].split(' '); step = 0; wrong = false;
+    skipCine(); cancelDrag();
+    bot = true; cpu = pos.turn; window.meBot = false; window.botTc = 0;
+    loading = true; init(); loading = false;
+    P = [pos]; B.classList.toggle('flip', cpu === 'w'); render();
+    panel(); say('Watch the last move…');
+    botT = setTimeout(() => { if (t !== token) return; reply(); say('Find the best move.'); }, 600);
+  }
+  const reply = () => { const m = coords(line[step]); play(...m); };
+
+  // Every move on the board passes through here while solving.
+  const basePlay = play;
+  play = function (fr, fc, tr, tc, pr) {
+    if (!window.puzzling) return basePlay(fr, fc, tr, tc, pr);
+    if (wrong || step >= line.length) return;
+    const opp = cur().turn === cpu, want = coords(line[step]), t = token;
+    basePlay(fr, fc, tr, tc, pr);
+    const mate = over && end?.reason === 'checkmate';
+    if (opp) { step++; return; }
+    if (mate || U[U.length - 1] === line[step]) {
+      step = mate ? line.length : step + 1;
+      if (step < line.length) return say('Good move. Keep going.');
+      const first = !item.s;
+      score(true); sound(true); clearTimeout(botT); pre = null;
+      say(item.s === 1 ? 'Solved!' : 'Solved, after a miss.');
+      if (st.at === st.list.length - 1 && (first || item.s === 2)) setTimeout(() => { if (t === token) add(); }, 1200);
+      return;
+    }
+    // Wrong: mark it red, then take the move back so you can try again.
+    wrong = true; pre = null; score(false); sound(false); say('Not that one. Try again.');
+    setTimeout(() => {
+      if (t !== token) return;
+      clearTimeout(botT); P.pop(); S.pop(); L.pop(); U.pop(); V = P.length - 1;
+      over = false; end = null; sel = null; dests = []; wrong = false; render();
+    }, 700);
+  };
+
+  const baseBot = botMove;
+  botMove = function () {
+    if (!window.puzzling) return baseBot();
+    if (!wrong && step < line.length) reply();
+  };
+
+  function leave() {
+    if (!window.puzzling) return;
+    window.puzzling = false; token++; cineOn = fx;
+    el.remove(); document.body.classList.remove('puzzling');
+  }
+  const baseInit = init;
+  init = function () { if (!loading) leave(); baseInit(); }; // starting any game ends puzzle mode
 
   window.openPuzzles = async () => {
-    el?.remove();
+    closeSide();
+    try { all ||= await (await fetch('puzzles.json')).json(); } catch (e) { return alert('Couldn’t load puzzles. Please try again.'); }
+    leave(); leaveOnline();
+    if (location.hash) { history.replaceState(null, '', location.pathname + location.search); dispatchEvent(new HashChangeEvent('hashchange')); }
+    started = true; window.puzzling = true; fx = cineOn; cineOn = false;
+    document.body.classList.add('puzzling');
     el = document.createElement('div'); el.id = 'pz';
-    el.innerHTML = `<header><span>Your rating <b id="pzr">${st.r}</b></span><button id="pzx">Close</button></header><div id="pzi"></div><div id="pzb"></div><p id="pzs" role="status">Loading puzzles…</p><div class="row"><button id="pzh">Hint</button><button id="pzn">Next puzzle</button></div>`;
-    document.body.appendChild(el);
-    el.querySelector('#pzx').onclick = () => { token++; el.remove(); };
-    try { all ||= await (await fetch('puzzles.json')).json(); } catch (e) { return say('Couldn’t load puzzles. Close and try again.'); }
-    el.querySelector('#pzn').onclick = () => next(!!st.cur);
-    // A hint counts as a miss, so the rating stays honest.
-    el.querySelector('#pzh').onclick = () => { if (busy || step >= line.length) return; score(false); const m = coords(line[step]); sel = [m[0], m[1]]; draw(); say('Move this piece.'); };
-    next(false);
+    el.innerHTML = `<div class="pz-head"><b id="pzt"></b><span>Rating <b id="pzr"></b></span></div><div id="pzi"></div><p id="pzs" role="status"></p><div id="pzg"></div>
+      <div class="pz-btns"><button id="pzh">Hint</button><button id="pzn">Skip</button><button id="pzx">Exit</button></div>`;
+    document.getElementById('wrap').appendChild(el);
+    // A hint or a skip counts as a miss, so the rating stays honest.
+    el.querySelector('#pzh').onclick = () => { if (cur().turn === cpu || step >= line.length || wrong) return; score(false); const m = coords(line[step]); select(m[0], m[1]); render(); say('Move this piece.'); };
+    el.querySelector('#pzn').onclick = () => { score(false); add(); };
+    el.querySelector('#pzx').onclick = () => { leave(); init(); location.hash = 'bots'; };
+    // Drop boxes whose puzzle no longer exists, then resume where you were.
+    st.list = st.list.filter(it => all.some(p => p[0] === it.id));
+    if (st.list.length) load(Math.min(st.at, st.list.length - 1)); else add();
   };
 
   const nav = document.getElementById('nv-puz');
   nav.classList.remove('soon'); nav.querySelector('i')?.remove();
-  nav.onclick = () => { closeSide(); window.openPuzzles(); };
+  nav.onclick = () => window.openPuzzles();
 })();

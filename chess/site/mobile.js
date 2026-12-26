@@ -46,7 +46,7 @@
   const exitIcon = $('m-exit').innerHTML;
   const sync = () => {
     $('m-title').textContent = setup ? TITLES[location.hash] || ''
-      : net ? 'Online · ' + (net.tc ? net.tc / 60 + ' min' : 'Unlimited') : bot ? 'Computer · Unlimited' : 'Friend · Unlimited';
+      : net ? 'Online · ' + (net.tc ? net.tc / 60 + ' min' : 'Unlimited') : window.puzzling ? 'Puzzles' : bot ? 'Computer · Unlimited' : 'Friend · Unlimited';
     $('m-exit').innerHTML = setup ? icon('M4 6h16M4 12h16M4 18h16') : exitIcon;
     $('m-exit').setAttribute('aria-label', setup ? 'Menu' : 'Exit');
     const show = (d, on) => sheet.querySelector(`[data-do="${d}"]`).hidden = !on;

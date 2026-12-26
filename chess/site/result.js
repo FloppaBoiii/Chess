@@ -17,7 +17,7 @@
 
   const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); // names come from other players
   function show() {
-    if (!over) return;
+    if (!over || window.puzzling) return;
     if (cine) { timer = setTimeout(show, 200); return; } // let the cutscene finish
     const { winner, reason } = end, mate = reason === 'checkmate';
     const watching = !!net?.watching, me = watching ? null : mySide(), name = net ? esc(net.opp?.name || 'your opponent') : bot ? (window.meBot ? 'FloppaBoii' : 'Stockfish') : 'your friend';
