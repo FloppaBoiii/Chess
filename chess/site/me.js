@@ -124,10 +124,16 @@
     const seen = known ? Object.values(known).reduce((a, b) => a + b, 0) : 0;
     const trusted = known && (ply < 16 || seen > 1);
     // At 1500 it simply repeats your move. Stronger levels check it with Stockfish first.
-    if (trusted && elo === 1500) u = weighted(Object.entries(known));
+    if (trusted && elo === 1500 && ply < 10) u = weighted(Object.entries(known));
     else {
       const list = await candidates(level.ms);
       if (stale() || !list.length) return;
+      // At 1500, give a short forced mate an extra chance, more so when it starts with a sacrifice.
+      if (elo === 1500 && list[0].cp >= 9960) {
+        const u0 = list[0].u, np = mv(pos, 8 - u0[1], FL.indexOf(u0[0]), 8 - u0[3], FL.indexOf(u0[2]), u0[4]?.toUpperCase());
+        const sacrifice = attacked(np.b, 8 - u0[3], FL.indexOf(u0[2]), np.turn);
+        if (Math.random() < (sacrifice ? .75 : .6)) { play(8 - u0[1], FL.indexOf(u0[0]), 8 - u0[3], FL.indexOf(u0[2]), u0[4]?.toUpperCase()); return; }
+      }
       const sound = list.filter(c => list[0].cp - c.cp <= level.drop);
       const mine = trusted ? sound.filter(c => known[c.u]).map(c => [c.u, known[c.u]]) : [];
       if (mine.length) u = weighted(mine);
@@ -150,8 +156,17 @@
 
   const stockfishMove = botMove;
   botMove = function () {
-    if (!window.meBot) return stockfishMove();
-    move().catch(e => { console.error(e); alert('Your bot couldn’t load: ' + e.message); });
+    // Think for a human amount of time: longer in longer games, quicker when low on the clock.
+    const tc = window.botTc || 0, pos = cur(), gen = GEN;
+    let wait = (.3 + Math.random()) * (tc ? Math.min(5, Math.max(.8, tc / 120)) : .9) * 1000;
+    if (U.length < 10) wait /= 2;
+    if (tc && window.botLeft) wait = Math.min(wait, window.botLeft(cpu) / 30);
+    clearTimeout(botT);
+    botT = setTimeout(() => {
+      if (gen !== GEN || cur() !== pos || over || window.paused) return;
+      if (!window.meBot) return stockfishMove();
+      move().catch(e => { console.error(e); alert('Your bot couldn’t load: ' + e.message); });
+    }, wait);
   };
 
   window.meElo ||= 1500;
@@ -159,5 +174,5 @@
 
   window.mePic = elo => 'img/bot-floppa-' + (elo >= 3200 ? 'gm' : elo >= 2000 ? 'coach' : '1500') + '.jpg';
 
-  window.ME = { ready, info: () => data };
+  window.ME = { ready, info: () => data, first: () => Object.entries(data?.book[keyOf(startPos())] || {}).sort((a, b) => b[1] - a[1])[0]?.[0] };
 })();

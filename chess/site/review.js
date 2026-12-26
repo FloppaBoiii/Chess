@@ -10,6 +10,8 @@
     const now = Date.now(), gone = now - last; last = now;
     const live = bot && !net && window.botTc && !over && !location.hash;
     btn.hidden = !live;
+    const mine = document.querySelector('#players .bot'); // your own card, next to your timer
+    if (mine && btn.parentNode !== mine) mine.appendChild(btn);
     if (!live) { if (window.paused) pause(false); return; }
     const side = P[P.length - 1].turn;
     if (U.length && !cine && !window.paused) left[side] = Math.max(0, left[side] - gone);
@@ -18,12 +20,12 @@
   }
   // Pause button for timed games against the bots.
   const btn = document.createElement('button'), veil = document.createElement('button');
-  btn.id = 'pause'; btn.hidden = true; btn.textContent = '\u23F8 Pause';
+  btn.id = 'pause'; btn.hidden = true; btn.textContent = '\u23F8'; btn.setAttribute('aria-label', 'Pause or resume');
   veil.id = 'veil'; veil.hidden = true; veil.textContent = 'Paused \u00B7 tap to resume';
   document.getElementById('game').appendChild(btn);
   document.getElementById('wrap').appendChild(veil);
   function pause(on) {
-    window.paused = on; veil.hidden = !on; btn.textContent = on ? '\u25B6 Resume' : '\u23F8 Pause';
+    window.paused = on; veil.hidden = !on; btn.textContent = on ? '\u25B6' : '\u23F8';
     if (on) { skipCine(); cancelDrag(); clearTimeout(botT); sfCancel(); } else next();
   }
   btn.onclick = () => { tick(); pause(!window.paused); };
