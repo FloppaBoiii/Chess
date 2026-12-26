@@ -6,7 +6,7 @@
   const MAX_DROP = 120;  // raise for more mistakes, lower for fewer
   const MIN_RATING = 1300;
   // per level: how far below the best move it may go (100 = one pawn) and how long it thinks
-  const LEVELS = { 1500: { drop: MAX_DROP, ms: 500 }, 2000: { drop: 70, ms: 700 }, 2500: { drop: 35, ms: 1000 }, 3200: { drop: 12, ms: 2000 } };
+  const LEVELS = { 1500: { drop: 220, ms: 120 }, 2000: { drop: 70, ms: 700 }, 2500: { drop: 35, ms: 1000 }, 3200: { drop: 12, ms: 2000 } };
   let data = null, loading = null, eng = null;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 
@@ -134,7 +134,7 @@
       else {
       const h = data.habits[phase(ply)], n = h.n || 1;
       // Smaller number = sticks closer to the best move.
-      const loose = elo === 1500 ? Math.max(15, Math.min(45, (2200 - data.rating) / 25)) : level.drop / 3;
+      const loose = elo === 1500 ? Math.max(60, Math.min(100, (2200 - data.rating) / 8)) : level.drop / 3;
       u = weighted(sound.map(c => {
         const fc = FL.indexOf(c.u[0]), fr = 8 - c.u[1], tc = FL.indexOf(c.u[2]), tr = 8 - c.u[3];
         const np = mv(pos, fr, fc, tr, tc, c.u[4]?.toUpperCase());

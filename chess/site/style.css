@@ -744,3 +744,31 @@ body.ph-on #side{z-index:50}
 #news{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
 #news>div{max-width:340px;padding:22px;border-radius:20px;background:#2a2c28;color:#fff;text-align:center;border:1px solid rgba(255,255,255,.2)}
 #news button{padding:12px 28px;border:0;border-radius:99px;background:#72ad5c;color:#fff;font-weight:700}
+
+/* History, friends and settings */
+:is(#lobby:has(#ghist),#lobby:has(#so-code),.card:has(#s-snd)){background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(18,22,18,.6)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.2)!important;border-radius:24px!important;color:#fff}
+:is(#lobby,.card) h4{margin:14px 0 6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65;text-align:left}
+.gh-tabs{display:flex;padding:3px;border-radius:99px;background:rgba(0,0,0,.3)}
+#lobby .gh-tabs button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;padding:8px}
+#lobby .gh-tabs button[aria-pressed=true]{background:rgba(255,255,255,.22)}
+#ghist{display:flex;flex-direction:column;gap:8px}
+#lobby #ghist .gh{display:flex;align-items:center;gap:4px;border-radius:16px;background:rgba(255,255,255,.09);padding:4px}
+#lobby #ghist .gh-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;box-shadow:none;color:#fff;text-align:left;padding:8px}
+.gh-open img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.gh-open span{flex:1;min-width:0}.gh-open small{display:block;opacity:.65}
+.gh-open em{font-style:normal;font-weight:800;font-size:.75rem;padding:3px 9px;border-radius:99px;background:#666}
+.gh-open .r-Win{background:#4f9a3c}.gh-open .r-Loss{background:#b0433b}
+#lobby #ghist .gh-del{border:0;background:none;box-shadow:none;color:#fff;opacity:.5;font-size:1.2rem}
+.so-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.1);text-align:left}
+.so-card small{opacity:.65}.so-card b{grid-row:2;font-size:1.5rem;letter-spacing:.12em}.so-card button{grid-row:1/3;grid-column:2}
+#so-add{display:flex;gap:8px}#so-add input{flex:1;min-width:0;border-radius:99px;padding:11px 16px}
+#lobby :is(#so-add button,.so-card button){border:0;border-radius:99px;background:#72ad5c;color:#fff;padding:10px 20px}
+#so-list>*{padding:10px 14px;margin-bottom:8px;border-radius:16px;background:rgba(255,255,255,.09)}
+.card:has(#s-snd) :is(.set,.look){display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 14px;margin:0 0 4px;border:0;border-radius:14px;background:rgba(255,255,255,.08)}
+.card:has(#s-snd) input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:46px;height:28px;border-radius:99px;background:#55584f;flex:none}
+.card:has(#s-snd) input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.card:has(#s-snd) input[type=checkbox]:checked{background:#72ad5c}.card:has(#s-snd) input[type=checkbox]:checked::after{left:21px}
+.card:has(#s-snd){max-height:88dvh;overflow-y:auto}
+.gh-open i{display:block;font-style:normal;font-size:.8rem;opacity:.65}
+#lobby .so-card span{opacity:.65;font-size:.85rem}#lobby .so-card{grid-template-columns:minmax(0,1fr) auto}#lobby .so-card button{width:auto;margin:0}
+.card #bcustom[hidden]{display:none}

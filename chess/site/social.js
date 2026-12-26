@@ -152,9 +152,10 @@
 
   window.social = { start, sync, invite, menu, data: () => data };
   window.PAGES['#social'] = box => {
-    box.innerHTML = `<h2>Friends</h2><p>Your friend code: <b id="so-code">…</b> <button id="so-copy">Copy</button></p>
+    box.innerHTML = `<h2>Friends</h2><div class="so-card"><span>Your friend code</span><b id="so-code">…</b><button id="so-copy">Copy</button></div>
+      <h4>Add a friend</h4>
       <div id="so-add"><input id="so-input" maxlength="8" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="off"><button id="so-go">Add</button></div>
-      <p id="so-msg" role="status"></p><div id="so-list"></div><div id="so-dm" hidden></div>`;
+      <p id="so-msg" role="status"></p><h4>Your friends</h4><div id="so-list"></div><div id="so-dm" hidden></div>`;
     $('so-copy').onclick = () => navigator.clipboard?.writeText($('so-code').textContent).then(() => say('Copied.'), () => say('Select the code and copy it.'));
     $('so-go').onclick = () => {
       const code = $('so-input').value.trim().toLowerCase();

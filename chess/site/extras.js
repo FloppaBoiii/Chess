@@ -119,7 +119,7 @@
   set.addEventListener('click', () => setTimeout(() => {
     if (body.querySelector('#look')) return;
     body.insertAdjacentHTML('beforeend',
-      '<label class="look">Theme<select id="look"><option value="default">Default (forest)</option><option value="dark">Dark</option><option value="light">Light</option></select></label>' +
+      '<h4>Appearance</h4><label class="look">Website style<select id="look"><option value="default">Default (forest)</option><option value="dark">Dark</option><option value="light">Light</option></select></label>' +
       '<label class="look">Chess pieces<select id="pset"><option value="1">Current set</option><option value="2">Classic</option></select></label>' +
       '<label class="look">Board colours<select id="bset"><option value="">Theme default</option><option value="wood">Walnut</option><option value="green">Green</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="pink">Pink</option><option value="grey">Grey</option><option value="custom">Custom</option></select></label>' +
       '<label class="look" id="bcustom">Light and dark squares<span><input type="color" id="bl"><input type="color" id="bd"></span></label>' +

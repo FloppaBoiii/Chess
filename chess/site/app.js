@@ -1025,7 +1025,7 @@ function openPgn(){
 function openSettings(){
   closeSide();
   const row=(l,c)=>'<div class="set"><label>'+l+'</label>'+c+'</div>';
-  openModal('<h2>Settings</h2>'+
+  openModal('<h2>Settings</h2><h4>Game</h4>'+
     row('Theme','<select id="s-theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>')+
     row('Sound','<input type="checkbox" id="s-snd">')+
     row('Cutscene effects','<input type="checkbox" id="s-fx">')+

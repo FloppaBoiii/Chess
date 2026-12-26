@@ -97,15 +97,27 @@
     input.onkeydown = e => { if (e.key === 'Enter') save(); };
   }
 
+  let only = 'All';
+  const outcome = g => {
+    if (g.result === '*') return 'Open';
+    if (g.result === '1/2-1/2') return 'Draw';
+    if (g.mode === '2p' || !g.me) return g.result === '1-0' ? 'White' : 'Black';
+    return (g.result === '1-0') === (g.me === 'w') ? 'Win' : 'Loss';
+  };
   function history(box) {
-    box.innerHTML = '<h2>Game history</h2><div id="ghist"></div>';
-    const list = $('ghist'), games = GameHistory.list();
-    if (!games.length) list.textContent = 'No saved games yet. Make a move and it will show up here.';
+    box.innerHTML = `<h2>Game history</h2><div class="gh-tabs">${['All', 'Win', 'Loss', 'Draw'].map(t => `<button aria-pressed="${t === only}">${t}</button>`).join('')}</div><div id="ghist"></div>`;
+    box.querySelectorAll('.gh-tabs button').forEach(b => b.onclick = () => { only = b.textContent; history(box); });
+    const list = $('ghist'), games = GameHistory.list().filter(g => only === 'All' || outcome(g) === only);
+    if (!games.length) list.textContent = only === 'All' ? 'No saved games yet. Make a move and it will show up here.' : 'No games here yet.';
     for (const g of games) {
       const row = document.createElement('div'), view = document.createElement('button'), del = document.createElement('button');
+      const res = outcome(g), pic = g.mode !== 'cpu' ? 'img/ui/friends.png' : g.vsMe ? window.mePic(g.meElo || 1500) : 'img/bot-stockfish.png';
+      const who = g.mode === '2p' ? '2 players' : g.mode === 'online' ? 'Online game' : g.vsMe ? 'FloppaBoii · ' + (g.meElo || 1500) : 'Stockfish · ' + g.elo;
       row.className = 'gh';
-      view.className = 'gh-open'; view.innerHTML = GameHistory.label(g); view.onclick = () => GameHistory.open(g);
-      del.textContent = '×'; del.setAttribute('aria-label', 'Delete this game');
+      view.className = 'gh-open';
+      view.innerHTML = `<img src="${pic}" alt=""><span><b>${who}</b><i>${Math.ceil(g.uci.length / 2)} ${g.uci.length > 2 ? "moves" : "move"} · ${new Date(g.t).toLocaleDateString()}</i></span><em class="r-${res}">${res}</em>`;
+      view.onclick = () => GameHistory.open(g);
+      del.className = 'gh-del'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete this game');
       del.onclick = () => { GameHistory.remove(g.id); history(box); };
       row.append(view, del);
       list.appendChild(row);
