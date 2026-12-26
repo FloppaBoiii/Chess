@@ -6,14 +6,32 @@
   window.botLeft = side => left[side];
   const base = init;
   init = function () { document.getElementById('rv')?.remove(); base(); reset(); };
-  setInterval(() => {
+  function tick() {
     const now = Date.now(), gone = now - last; last = now;
-    if (!bot || net || !window.botTc || over || location.hash) return;
+    const live = bot && !net && window.botTc && !over && !location.hash;
+    btn.hidden = !live;
+    if (!live) { if (window.paused) pause(false); return; }
     const side = P[P.length - 1].turn;
-    if (U.length) left[side] = Math.max(0, left[side] - gone);
+    if (U.length && !cine && !window.paused) left[side] = Math.max(0, left[side] - gone);
     window.showClock({ tc: window.botTc, w: left.w, b: left.b, run: null }, null);
     if (!left[side]) window.finishGame({ winner: side === 'w' ? 'b' : 'w', reason: 'timeout' });
-  }, 200);
+  }
+  // Pause button for timed games against the bots.
+  const btn = document.createElement('button'), veil = document.createElement('button');
+  btn.id = 'pause'; btn.hidden = true; btn.textContent = '\u23F8 Pause';
+  veil.id = 'veil'; veil.hidden = true; veil.textContent = 'Paused \u00B7 tap to resume';
+  document.getElementById('game').appendChild(btn);
+  document.getElementById('wrap').appendChild(veil);
+  function pause(on) {
+    window.paused = on; veil.hidden = !on; btn.textContent = on ? '\u25B6 Resume' : '\u23F8 Pause';
+    if (on) { skipCine(); cancelDrag(); clearTimeout(botT); sfCancel(); } else next();
+  }
+  btn.onclick = () => { tick(); pause(!window.paused); };
+  veil.onclick = () => pause(false);
+  const move = play, go = next;
+  play = function (...a) { tick(); move(...a); };       // charge thinking time before the move lands
+  next = function () { if (!window.paused) go(); };
+  setInterval(tick, 200);
 
   const SYM = { Brilliant: '!!', Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
   // Material the side to move can win by capturing on (r, c), cheapest attacker first.

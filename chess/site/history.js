@@ -46,7 +46,7 @@
     const game = {
       id, started, updated: Date.now(),
       mode: net ? 'online' : bot ? 'cpu' : '2p',
-      opp: net?.opp?.name || list().find(g => g.id === id)?.opp, me: mySide(),
+      opp: net?.opp?.name || list().find(g => g.id === id)?.opp, me: bot && !net ? (cpu === 'w' ? 'b' : 'w') : mySide(),
       elo: bot ? SF.elo : null,
       vsMe: bot && !!window.meBot,
       meElo: window.meElo,
@@ -63,6 +63,11 @@
   play = function (...args) { basePlay(...args); save(); };
   init = function () { id = null; baseInit(); };
   document.getElementById('undo').addEventListener('click', save);
+
+  // Resignations, draws and timeouts end a game without a move, so save then too.
+  const baseRender = render;
+  let finished = null;
+  render = function (...a) { baseRender(...a); if (over && id && finished !== id) { finished = id; save(); } };
 
   // For the history page
   window.GameHistory = {
@@ -97,8 +102,10 @@
   }
 
   const label = g => {
-    const who = g.mode === 'cpu' ? g.vsMe ? 'vs FloppaBoii bot' : 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' + (g.opp ? ' vs ' + g.opp.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : '') : '2 players';
-    const res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }[g.result];
+    const who = g.mode === 'cpu' ? g.vsMe ? 'vs FloppaBoii bot (' + (g.meElo || 1500) + ')' : 'vs Computer (' + (g.elo >= 3200 ? 'Max' : g.elo) + ')' : g.mode === 'online' ? 'Online' + (g.opp ? ' vs ' + g.opp.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : '') : '2 players';
+    let res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }[g.result];
+    if (g.mode !== '2p' && g.me && (g.result === '1-0' || g.result === '0-1')) res = (g.result === '1-0') === (g.me === 'w') ? 'You won' : 'You lost';
+    if (g.reason) res += ' (' + String(g.reason).replace(/[<>&]/g, '') + ')';
     const n = Math.ceil(g.moves.length / 2);
     return '<b>' + res + '</b> · ' + who + '<br><small>' + new Date(g.started).toLocaleString() +
       ' · ' + n + (n === 1 ? ' move' : ' moves') + '</small>';

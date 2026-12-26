@@ -78,17 +78,18 @@
       }
       return;
     }
-    picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
+    box.querySelector('.top .pa').classList.remove('sf'); picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
+    const mb = setup ? window.lobbyBot : window.meBot;
     if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }
-    else { set('top', window.meBot ? 'FloppaBoii 🇩🇿' : 'Stockfish', window.meBot ? 'Elo ' + window.meElo : 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
+    else { set('top', mb ? 'FloppaBoii 🇩🇿' : 'Stockfish', mb ? 'Elo ' + window.meElo : 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
     // Bot picture and tag.
     const isBot = !online && !$('#nv-2p.on'), pa = box.querySelector('.top .pa');
     if (isBot) {
-      const [text, cls] = window.meBot ? window.meTag(window.meElo) : ['BOT', 'ai'], t = document.createElement('span');
+      const [text, cls] = mb ? window.meTag(window.meElo) : ['BOT', 'ai'], t = document.createElement('span');
       t.className = 'tag ' + cls; t.textContent = text; box.querySelector('.top b').prepend(t);
     }
-    if (isBot) { pa.classList.add('has'); pa.style.backgroundImage = `url("img/bot-${window.meBot ? 'floppa' : 'stockfish'}.jpg")`; }
+    if (isBot) { pa.classList.add('has'); pa.style.backgroundImage = `url("${mb ? window.mePic(window.meElo) : 'img/bot-stockfish.png'}")`; pa.classList.toggle('sf', !mb); }
   };
   window.updateCards = update;
   const watch = new MutationObserver(update);
@@ -120,6 +121,8 @@
     body.insertAdjacentHTML('beforeend',
       '<label class="look">Theme<select id="look"><option value="default">Default (forest)</option><option value="dark">Dark</option><option value="light">Light</option></select></label>' +
       '<label class="look">Chess pieces<select id="pset"><option value="1">Current set</option><option value="2">Classic</option></select></label>' +
+      '<label class="look">Board colours<select id="bset"><option value="">Theme default</option><option value="wood">Walnut</option><option value="green">Green</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="pink">Pink</option><option value="grey">Grey</option><option value="custom">Custom</option></select></label>' +
+      '<label class="look" id="bcustom">Light and dark squares<span><input type="color" id="bl"><input type="color" id="bd"></span></label>' +
       '<label class="look">Background<select><option>Theme default</option><option disabled>Import image (soon)</option></select></label>');
     const ps = body.querySelector('#pset');
     ps.value = root.dataset.set;
@@ -128,6 +131,12 @@
       try { localStorage.setItem('pieceSet', ps.value); } catch (e) {}
       loadPieces();
     };
+    const bs = body.querySelector('#bset'), row = body.querySelector('#bcustom'), bl = body.querySelector('#bl'), bd = body.querySelector('#bd');
+    bs.value = root.dataset.board || '';
+    [bl.value, bd.value] = window.boardColors.get();
+    row.hidden = bs.value !== 'custom';
+    bs.onchange = () => { row.hidden = bs.value !== 'custom'; window.boardColors.set(bs.value, bl.value, bd.value); };
+    bl.oninput = bd.oninput = () => window.boardColors.set('custom', bl.value, bd.value);
     const sel = body.querySelector('#look');
     sel.value = root.dataset.look;
     sel.addEventListener('change', () => {
@@ -135,4 +144,32 @@
       try { localStorage.setItem('look', sel.value); } catch (e) {}
     });
   }));
+})();
+
+// Board colours, and the one-time switch to the Classic pieces.
+(() => {
+  const root = document.documentElement;
+  const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  let custom = ['#eeeed2', '#769656'];
+  try { custom = JSON.parse(read('boardCustom')) || custom; } catch (e) {}
+  window.boardColors = {
+    get: () => custom,
+    set(name, light, dark) {
+      custom = [light, dark];
+      root.dataset.board = name;
+      root.style.setProperty('--cl', light); root.style.setProperty('--cd', dark);
+      save('board', name); save('boardCustom', JSON.stringify(custom));
+    },
+  };
+  window.boardColors.set(read('board') || '', ...custom);
+
+  // Everyone gets Classic once; whatever they pick afterwards is kept.
+  if (read('classicNotice') || !save('classicNotice', '1')) return;
+  save('pieceSet', '2'); root.dataset.set = '2'; loadPieces();
+  const note = document.createElement('div');
+  note.id = 'news';
+  note.innerHTML = '<div role="dialog" aria-label="New default pieces"><h3>Classic pieces are now the default</h3><p>We switched your board to the Classic set. Prefer the old one? Change it any time in Settings, under Chess pieces.</p><button>Got it</button></div>';
+  note.querySelector('button').onclick = () => note.remove();
+  document.body.appendChild(note);
 })();

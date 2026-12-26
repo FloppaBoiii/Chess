@@ -115,7 +115,7 @@
 
   async function move() {
     const pos = cur(), gen = GEN, ply = U.length;
-    const stale = () => gen !== GEN || cur() !== pos || over || !bot || pos.turn !== cpu || !window.meBot;
+    const stale = () => gen !== GEN || cur() !== pos || over || window.paused || !bot || pos.turn !== cpu || !window.meBot;
     await ready();
     if (stale()) return;
     const elo = window.meElo || 1500, level = LEVELS[elo];
@@ -156,6 +156,8 @@
 
   window.meElo ||= 1500;
   window.meTag = elo => elo >= 3200 ? ['GM', 'gm'] : elo >= 2000 ? ['COACH', 'coach'] : ['BOT', 'ai'];
+
+  window.mePic = elo => 'img/bot-floppa-' + (elo >= 3200 ? 'gm' : elo >= 2000 ? 'coach' : '1500') + '.jpg';
 
   window.ME = { ready, info: () => data };
 })();

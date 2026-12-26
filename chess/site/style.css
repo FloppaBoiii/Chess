@@ -675,7 +675,7 @@ body.ph-on #side{z-index:50}
 /* Play bots: a two-tab sheet in front of the board */
 .tag{margin-right:6px;font-weight:800}.tag.ai{color:#ff6ec7}.tag.gm{color:#ff4040}.tag.coach{color:#4fb3ff}
 #app#app.lobby.bots #main>#game #wrap{display:block}
-#app#app.lobby.bots #lobby{position:fixed;z-index:30;left:50%;bottom:0;transform:translateX(-50%);width:min(440px,calc(100% - 16px));height:auto;min-height:0;max-height:84dvh;overflow-y:auto;gap:18px;background:#2a2c28;color:#e4e6e0;border:0;border-radius:36px 36px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+@media (max-width:860px){#app#app.lobby.bots #lobby{position:fixed;z-index:30;left:50%;bottom:0;transform:translateX(-50%);width:min(440px,calc(100% - 16px));height:auto;min-height:0;max-height:84dvh;overflow-y:auto;gap:18px;background:#2a2c28;color:#e4e6e0;border:0;border-radius:36px 36px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px))}}
 #app.bots #lobby>*{flex:none}
 .lb-grip{align-self:center;width:42px;height:6px;border-radius:9px;background:#6a6c67}
 #app.bots .lb-tabs{display:flex;border-radius:99px;background:#20221e}
@@ -700,3 +700,47 @@ body.ph-on #side{z-index:50}
 .lb-opts input[type=checkbox]:checked{background:#72ad5c}
 .lb-opts input[type=checkbox]:checked::after{left:27px}
 #app.bots #lobby .lb-go{margin-top:0;border:0;border-radius:99px;padding:17px;background:#72ad5c;color:#fff}
+
+.pa{width:52px;height:52px}
+@media (max-width:860px){#main .pl .pa.has{width:44px;height:44px}}
+.pa.sf{background-color:transparent}
+#pause{position:fixed;z-index:24;right:16px;bottom:16px;padding:9px 18px}@media (max-width:860px){#pause{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}#pause[hidden],#veil[hidden]{display:none}
+#veil{position:absolute;inset:0;z-index:25;width:100%;border:0;background:#1b1e19;color:#fff;font-size:1.3rem}
+#wrap{position:relative}
+@media (min-width:861px){
+  .tag{display:inline-block;padding:1px 7px;margin-right:8px;border-radius:5px;font-size:.85em;color:#fff!important;vertical-align:middle}
+  .tag.ai{background:#b83b83}.tag.gm{background:#7c2b29}.tag.coach{background:#2b5f8c}
+  #app#app.lobby.bots #lobby{width:320px;padding:0;gap:0;border-radius:14px;overflow:hidden;background:#2a2c28}
+  .pc-head{padding:16px;background:#20221e}
+  .pc-sel{display:flex;align-items:center;gap:14px;padding:18px;font-size:1.15rem}.pc-sel img{width:72px;height:72px}
+  .pc-list{display:flex;gap:10px;margin:0 14px;padding:12px;background:#30332d;border-radius:8px}
+  #app.bots .pc-list button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;width:96px;font-size:.78rem}
+  .pc-list img{width:52px;height:52px;border-radius:8px}
+  #app.bots #lobby .pc-card{margin:10px 14px 16px;padding:0 0 10px 14px;border-radius:8px}
+  .pc-ticks.pc-ticks{display:flex;justify-content:space-between;min-height:0;font-size:.75rem;opacity:.65;border:0}
+  .pc-foot{margin-top:auto;padding:12px 14px 14px;background:#20221e;display:flex;flex-direction:column;gap:12px}
+  .pc-row{display:flex;gap:6px;align-items:flex-start}.pc-row details{flex:1;background:#30332d;border-radius:8px;padding:10px 12px}
+  .pc-row details>div,.pc-row details>label{display:flex;justify-content:space-between;align-items:center;padding-top:10px}
+  .pc-row>button{width:42px;height:42px;padding:3px}.pc-row>button .pc{pointer-events:none}
+  #app.bots #lobby .lb-go{border-radius:10px;width:100%}
+}
+
+/* Board colours */
+:root:root:root[data-board="wood"] .sq.l{--wood:#e3c08d}:root:root:root[data-board="wood"] .sq.d{--wood:#8b5a33}:root[data-board="wood"] .d .co{color:#fff}:root[data-board="wood"] .l .co{color:#222}
+:root:root:root[data-board="green"] .sq.l{--wood:#eeeed2}:root:root:root[data-board="green"] .sq.d{--wood:#769656}:root[data-board="green"] .d .co{color:#fff}:root[data-board="green"] .l .co{color:#222}
+:root:root:root[data-board="blue"] .sq.l{--wood:#dee3e6}:root:root:root[data-board="blue"] .sq.d{--wood:#788a9e}:root[data-board="blue"] .d .co{color:#fff}:root[data-board="blue"] .l .co{color:#222}
+:root:root:root[data-board="purple"] .sq.l{--wood:#e8e0f0}:root:root:root[data-board="purple"] .sq.d{--wood:#8464a8}:root[data-board="purple"] .d .co{color:#fff}:root[data-board="purple"] .l .co{color:#222}
+:root:root:root[data-board="pink"] .sq.l{--wood:#fbe4ea}:root:root:root[data-board="pink"] .sq.d{--wood:#cf7795}:root[data-board="pink"] .d .co{color:#fff}:root[data-board="pink"] .l .co{color:#222}
+:root:root:root[data-board="grey"] .sq.l{--wood:#d8d8da}:root:root:root[data-board="grey"] .sq.d{--wood:#77777d}:root[data-board="grey"] .d .co{color:#fff}:root[data-board="grey"] .l .co{color:#222}
+:root:root:root[data-board="custom"] .sq.l{--wood:var(--cl)}:root:root:root[data-board="custom"] .sq.d{--wood:var(--cd)}:root[data-board="custom"] .d .co{color:#fff}:root[data-board="custom"] .l .co{color:#222}
+#bcustom[hidden]{display:none}#bcustom input{width:44px;height:32px;margin-left:8px;border:0;padding:0;background:none}
+/* Liquid glass bot panel */
+#app#app#app.bots #lobby{background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1)),rgba(18,22,18,.42);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.4);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#app#app#app.bots #lobby :is(.pc-head,.pc-foot){background:rgba(255,255,255,.06)}
+#app#app#app.bots #lobby :is(.lb-opts,.lb-tabs,.pc-list,.pc-row details){background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+#app#app#app.bots #lobby .lb-bot p{opacity:.9}
+.lb-opts select{color:#e4e6e0}
+.pc-head img{width:30px;height:30px;object-fit:contain;vertical-align:-7px}
+#news{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
+#news>div{max-width:340px;padding:22px;border-radius:20px;background:#2a2c28;color:#fff;text-align:center;border:1px solid rgba(255,255,255,.2)}
+#news button{padding:12px 28px;border:0;border-radius:99px;background:#72ad5c;color:#fff;font-weight:700}

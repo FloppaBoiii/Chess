@@ -114,7 +114,7 @@ function next(){
   if(pre){
     const f=pre.f,t=pre.t,p=pos.b[f[0]][f[1]];
     if(p&&p[0]===pos.turn&&has(legal(pos,f[0],f[1]),t[0],t[1])){
-      pre=null;botT=setTimeout(()=>movePiece(f[0],f[1],t[0],t[1]),120);return;
+      pre=null;botT=setTimeout(()=>movePiece(f[0],f[1],t[0],t[1]),0);return;
     }
     pre=null;render();
   }
@@ -260,7 +260,7 @@ function drawSquare(x,r,c,sq){
 /* ===== bishop sniper cinematic ===== */
 let cine=null,cineOn=true,sndOn=true,AC=null;
 const PIM={},NAME={P:'PAWN',N:'KNIGHT',B:'BISHOP',R:'ROOK',Q:'QUEEN',K:'KING'};
-try{document.documentElement.dataset.set=localStorage.getItem('pieceSet')||'1';}catch(e){}
+try{document.documentElement.dataset.set=localStorage.getItem('pieceSet')||'2';}catch(e){}
 // Cutscene sprites come from the same CSS as the board pieces.
 function loadPieces(){
   ['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP'].forEach(k=>{

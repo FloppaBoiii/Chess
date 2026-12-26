@@ -49,10 +49,10 @@
     root.innerHTML = head(`<span class="hi">${hi}, ${esc(name())}</span>`) +
       `<div class="ph-tiles">${[['Bullet', 'bullet', 60], ['Blitz', 'blitz', 300], ['Rapid', 'rapid', 600]].map(t => `<button data-tc="${t[2]}">${t[0]}<b>${ic(t[1])}</b>${t[2] / 60} min</button>`).join('')}</div>
       <h2>Friends<a href="#social">More ›</a></h2><div class="ph-scroll">${friends.map(f => `<button class="ph-friend" data-f="${f.code}">${esc(f.name)}<small>${f.online ? 'Online · tap to challenge' : 'Offline'}</small></button>`).join('') || (data ? '<a class="ph-friend" href="#social">Add a friend</a>' : bones(2, 'ph-friend'))}</div>
-      <h2>Open tournaments</h2>${soon('Tournaments')}<h2>Blog</h2>${soon('Our blog')}
+      <h2>Open tournaments</h2>${soon('Tournaments')}<h2>Blog</h2><div class="ph-card"><b>Classic pieces are here</b><p>Classic is now the default set. You can switch back any time in Settings, under Chess pieces. You can also pick your own board colours there.</p></div>
       <h2>Recent games<a href="#history">More ›</a></h2><div class="ph-card">${games.map((g, i) => {
         const r = g.result === '*' ? ['…', ''] : g.result[1] === '/' ? ['Draw', ''] : !g.me ? [g.result, ''] : (g.result === '1-0') === (g.me === 'w') ? ['Won', 'win'] : ['Lost', 'loss'];
-        return `<button class="ph-row" data-g="${i}"><span>${esc(g.mode === 'cpu' ? 'Stockfish ' + g.elo : g.mode === '2p' ? '2 players' : g.opp || 'Online opponent')}<small>${ago(g.updated || g.started)}</small></span><em class="${r[1]}">${r[0]}</em></button>`;
+        return `<button class="ph-row" data-g="${i}"><span>${esc(g.mode === 'cpu' ? (g.vsMe ? 'FloppaBoii ' + (g.meElo || 1500) : 'Stockfish ' + g.elo) : g.mode === '2p' ? '2 players' : g.opp || 'Online opponent')}<small>${ago(g.updated || g.started)}</small></span><em class="${r[1]}">${r[0]}</em></button>`;
       }).join('') || '<p>No games yet.</p>'}</div>`;
     on(root, '[data-tc]', e => queue(+e.dataset.tc));
     on(root, '[data-f]', e => { const f = friends.find(x => x.code === e.dataset.f); if (f.online) window.social.invite(f); else go('social'); });

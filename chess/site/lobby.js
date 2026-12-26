@@ -15,11 +15,12 @@
   let tab = 'sf';
   const ME_LEVELS = [1500, 2000, 2500, 3200];
   const BOTS = {
-    sf: ['Stockfish', 'BOT', 'img/bot-stockfish.jpg', 'Free, open-source chess engine, trusted by grandmasters and chess platforms worldwide.'],
-    me: ['FloppaBoii \u{1F1E9}\u{1F1FF}', 'GM', 'img/bot-floppa.jpg', 'Plays like me: my openings and my habits, learned from my Chess.com blitz and bullet games.'],
+    sf: ['Stockfish', 'BOT', 'img/bot-stockfish.png', 'Free, open-source chess engine, trusted by grandmasters and chess platforms worldwide.'],
+    me: ['FloppaBoii \u{1F1E9}\u{1F1FF}', 'GM', '', 'Plays like me: my openings and my habits, learned from my Chess.com blitz and bullet games.'],
   };
 
   function bots() {
+    BOTS.me[2] = window.mePic(window.meElo);
     const [name, , pic, about] = BOTS[tab], sf = tab === 'sf';
     const [tag, cls] = sf ? ['BOT', 'ai'] : window.meTag(window.meElo);
     box.innerHTML = `<i class="lb-grip"></i><div class="lb-tabs">
@@ -34,11 +35,30 @@
         <label>Effects <input type="checkbox" data-t="fx"></label>
       </div>
       <button class="lb-go">Play</button>`;
+    const pc = matchMedia('(min-width:861px)').matches;
+    if (pc) {
+      const opts = box.querySelector('.lb-opts'), rows = [...opts.children];
+      box.innerHTML = `<h2 class="pc-head"><img src="img/ui/knight.png" alt=""> Play Bots</h2>
+        <div class="pc-sel"><img src="${pic}" alt=""><div><span class="tag ${cls}">${tag}</span><b>${name}</b> <span id="pc-elo"></span></div></div>
+        <div class="pc-list">${Object.entries(BOTS).map(([k, v]) => `<button data-tab="${k}"><img src="${v[2]}" alt="">${k === 'sf' ? 'Stockfish' : 'FloppaBoii'}</button>`).join('')}</div>
+        <div class="lb-opts pc-card"></div>
+        <div class="pc-foot"><div class="pc-row"><details><summary>Options</summary></details>
+          <button data-s="w" aria-label="Play White"><i class="pc wK"></i></button><button data-s="r" aria-label="Random color">?</button><button data-s="b" aria-label="Play Black"><i class="pc bK"></i></button></div>
+          <button class="lb-go">Play</button></div>`;
+      const card = box.querySelector('.pc-card');
+      card.append(rows[0]);
+      card.insertAdjacentHTML('beforeend', `<div class="pc-ticks">${(sf ? [800, 1400, 2000, 2600, 3200] : ME_LEVELS).map(n => `<span>${n}</span>`).join('')}</div>`);
+      box.querySelector('details').append(rows[1], rows[3], rows[4]);
+      box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { side = b.dataset.s; pick('[data-s]', 's', side); });
+      pick('[data-s]', 's', side);
+    }
+    window.lobbyBot = !sf; setTimeout(() => window.updateCards?.());
     box.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; bots(); });
     pick('[data-tab]', 'tab', tab);
     const r = $('lb-range');
     const show = () => {
       $('lb-elo').textContent = sf ? r.value : window.meElo;
+      if ($('pc-elo')) $('pc-elo').textContent = sf ? r.value : window.meElo;
       r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%');
     };
     r.value = sf ? SF.elo : ME_LEVELS.indexOf(window.meElo); show();
@@ -46,14 +66,16 @@
       if (sf) { $('elo').value = r.value; $('elo').dispatchEvent(new Event('input')); }
       else {
         window.meElo = ME_LEVELS[r.value];
-        const [t, c] = window.meTag(window.meElo), el = box.querySelector('.lb-bot .tag');
+        const [t, c] = window.meTag(window.meElo), el = box.querySelector('.lb-bot .tag, .pc-sel .tag');
         el.textContent = t; el.className = 'tag ' + c;
+        BOTS.me[2] = window.mePic(window.meElo);
+        box.querySelectorAll('.lb-bot img, .pc-sel img, [data-tab=me] img').forEach(i => i.src = BOTS.me[2]);
       }
       show();
     };
     $('lb-tc').value = window.botTc || 0;
-    $('lb-side').value = side;
-    $('lb-side').onchange = e => side = e.target.value;
+    if ($('lb-side')) $('lb-side').value = side;
+    if ($('lb-side')) $('lb-side').onchange = e => side = e.target.value;
     box.querySelectorAll('[data-t]').forEach(c => {
       const b = $(c.dataset.t);
       c.checked = /on$/.test(b.textContent);
