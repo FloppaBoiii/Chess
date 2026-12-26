@@ -1,9 +1,12 @@
 // "Play vs me": a bot built from FloppaBoii's Chess.com blitz and bullet games. Load before lobby.js.
 (() => {
-  const USER = 'FloppaBoii', KEY = 'meBot2', WANT = 600;
+  const USER = 'FloppaBoii', KEY = 'meBot3', WANT = 600;
   const GAP = 100;       // skip games where the opponent is this much lower rated (trolling)
   const BOOK_PLIES = 40; // how deep your own moves are remembered
   const MAX_DROP = 120;  // raise for more mistakes, lower for fewer
+  const MIN_RATING = 1300;
+  // per level: how far below the best move it may go (100 = one pawn) and how long it thinks
+  const LEVELS = { 1500: { drop: MAX_DROP, ms: 500 }, 2000: { drop: 70, ms: 700 }, 2500: { drop: 35, ms: 1000 }, 3200: { drop: 12, ms: 2000 } };
   let data = null, loading = null, eng = null;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 
@@ -64,6 +67,7 @@
         if (g.rules !== 'chess' || !['blitz', 'bullet'].includes(g.time_class) || !g.pgn || /\[SetUp "1"\]/.test(g.pgn)) continue;
         const white = g.white.username.toLowerCase() === USER.toLowerCase();
         const mine = white ? g.white : g.black, opp = white ? g.black : g.white;
+        if (mine.rating < MIN_RATING) continue; // skip games from when you were weaker
         if (mine.rating - opp.rating >= GAP) continue;
         // Past the newest WANT games, only bullet games against stronger players still count.
         if (out.count >= WANT && !(g.time_class === 'bullet' && opp.rating - mine.rating >= GAP)) continue;
@@ -85,7 +89,7 @@
   }
 
   // Ask Stockfish for its 8 best moves with their scores.
-  function candidates() {
+  function candidates(ms) {
     return new Promise(done => {
       eng?.terminate();
       eng = window.sfWorker();
@@ -99,7 +103,7 @@
       eng.postMessage('uci');
       eng.postMessage('setoption name MultiPV value 8');
       eng.postMessage('position startpos' + (U.length ? ' moves ' + U.join(' ') : ''));
-      eng.postMessage('go movetime 500');
+      eng.postMessage('go movetime ' + ms);
     });
   }
 
@@ -114,18 +118,23 @@
     const stale = () => gen !== GEN || cur() !== pos || over || !bot || pos.turn !== cpu || !window.meBot;
     await ready();
     if (stale()) return;
+    const elo = window.meElo || 1500, level = LEVELS[elo];
     let u;
     const known = data.book[keyOf(pos)];
     const seen = known ? Object.values(known).reduce((a, b) => a + b, 0) : 0;
-    if (known && (ply < 16 || seen > 1)) u = weighted(Object.entries(known));
+    const trusted = known && (ply < 16 || seen > 1);
+    // At 1500 it simply repeats your move. Stronger levels check it with Stockfish first.
+    if (trusted && elo === 1500) u = weighted(Object.entries(known));
     else {
-      const list = await candidates();
+      const list = await candidates(level.ms);
       if (stale() || !list.length) return;
+      const sound = list.filter(c => list[0].cp - c.cp <= level.drop);
+      const mine = trusted ? sound.filter(c => known[c.u]).map(c => [c.u, known[c.u]]) : [];
+      if (mine.length) u = weighted(mine);
+      else {
       const h = data.habits[phase(ply)], n = h.n || 1;
-      // Lower rating = more willing to pick a worse move, within limits.
-      const loose = Math.max(15, Math.min(45, (2200 - data.rating) / 25));
-      // Never consider a move that is much worse than the best one (100 = one pawn).
-      const sound = list.filter(c => list[0].cp - c.cp <= MAX_DROP);
+      // Smaller number = sticks closer to the best move.
+      const loose = elo === 1500 ? Math.max(15, Math.min(45, (2200 - data.rating) / 25)) : level.drop / 3;
       u = weighted(sound.map(c => {
         const fc = FL.indexOf(c.u[0]), fr = 8 - c.u[1], tc = FL.indexOf(c.u[2]), tr = 8 - c.u[3];
         const np = mv(pos, fr, fc, tr, tc, c.u[4]?.toUpperCase());
@@ -134,6 +143,7 @@
         if (inCheck(np.b, np.turn)) w *= .5 + 6 * h.chk / n;
         return [c.u, w + 1e-9];
       }));
+      }
     }
     play(8 - u[1], FL.indexOf(u[0]), 8 - u[3], FL.indexOf(u[2]), u[4]?.toUpperCase());
   }
@@ -143,6 +153,9 @@
     if (!window.meBot) return stockfishMove();
     move().catch(e => { console.error(e); alert('Your bot couldn’t load: ' + e.message); });
   };
+
+  window.meElo ||= 1500;
+  window.meTag = elo => elo >= 3200 ? ['GM', 'gm'] : elo >= 2000 ? ['COACH', 'coach'] : ['BOT', 'ai'];
 
   window.ME = { ready, info: () => data };
 })();

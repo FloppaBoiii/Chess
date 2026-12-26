@@ -49,6 +49,7 @@
       opp: net?.opp?.name || list().find(g => g.id === id)?.opp, me: mySide(),
       elo: bot ? SF.elo : null,
       vsMe: bot && !!window.meBot,
+      meElo: window.meElo,
       cpu: bot ? cpu : null,
       moves: U.slice(), // e.g. "e2e4", "e7e8q" (for replaying)
       san: S.slice(),   // e.g. "e4", "Nf3" (for displaying)
@@ -76,7 +77,7 @@
   // Put a saved game back on the board.
   function open(g) {
     closeModal(); leaveOnline(); skipCine(); cancelDrag();
-    bot = g.mode === 'cpu'; window.meBot = !!g.vsMe; started = true; window.botTc = 0; window.closeLobby?.();
+    bot = g.mode === 'cpu'; window.meBot = !!g.vsMe; window.meElo = g.meElo || 1500; started = true; window.botTc = 0; window.closeLobby?.();
     if (bot) { SF.elo = g.elo; cpu = g.cpu || 'b'; }
     init(); // clean board
     for (const m of g.moves) {

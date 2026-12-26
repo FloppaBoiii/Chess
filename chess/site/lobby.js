@@ -8,60 +8,72 @@
   const TIERS = [[1100,'Beginner'],[1500,'Intermediate'],[1900,'Advanced'],[2300,'Expert'],[2800,'Master'],[9999,'Grandmaster']];
   const TIMES = [['bullet','Bullet','1 min'],['blitz','Blitz','5 min'],['rapid','Rapid','10 min'],['inf','Unlimited','No clock']];
   const SECONDS = { bullet: 60, blitz: 300, rapid: 600, inf: 0 };
-  let side = 'w', time = 'inf', chosen = false;
+  let side = 'w', time = 'inf';
 
   const pick = (sel, key, val) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
 
+  let tab = 'sf';
+  const ME_LEVELS = [1500, 2000, 2500, 3200];
+  const BOTS = {
+    sf: ['Stockfish', 'BOT', 'img/bot-stockfish.jpg', 'Free, open-source chess engine, trusted by grandmasters and chess platforms worldwide.'],
+    me: ['FloppaBoii \u{1F1E9}\u{1F1FF}', 'GM', 'img/bot-floppa.jpg', 'Plays like me: my openings and my habits, learned from my Chess.com blitz and bullet games.'],
+  };
+
   function bots() {
-    box.innerHTML = `<h2>Play bots</h2>
-      <div class="lb-bot"><span class="pa"></span><div><b id="lb-tier"></b> <span id="lb-elo"></span></div></div>
-      <div class="lb-card"><label for="lb-range">Engine strength</label>
-        <input type="range" id="lb-range" min="800" max="3200" step="50">
-        <div class="lb-ticks">${[800,1200,1600,2000,2400,2800,3200].map(n => `<span>${n}</span>`).join('')}</div></div>
-      <div class="lb-card"><label>Time control <select id="lb-tc"><option value="0">Unlimited</option><option value="60">1 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="1800">30 min</option></select></label></div>
-      <div class="lb-row"><details><summary>Options</summary>
-          <label><input type="checkbox" data-t="snd"> Sound</label><label><input type="checkbox" data-t="fx"> Effects</label></details>
-        <button data-s="w" aria-label="Play White"><i class="pc wK"></i></button>
-        <button data-s="r" aria-label="Random color">?</button>
-        <button data-s="b" aria-label="Play Black"><i class="pc bK"></i></button></div>
-      <button class="lb-go">Play</button>
-      <button class="lb-menu" id="lb-me">Play vs FloppaBoii 🇩🇿</button>`;
+    const [name, , pic, about] = BOTS[tab], sf = tab === 'sf';
+    const [tag, cls] = sf ? ['BOT', 'ai'] : window.meTag(window.meElo);
+    box.innerHTML = `<i class="lb-grip"></i><div class="lb-tabs">
+        <button data-tab="sf">Stockfish</button><button data-tab="me">FloppaBoii</button></div>
+      <div class="lb-bot"><img src="${pic}" alt=""><div><h3><span class="tag ${cls}">${tag}</span>${name}</h3><p>${about}</p></div></div>
+      <div class="lb-card lb-opts">
+        <div><label for="lb-range">Level: <b id="lb-elo"></b></label>
+          <input type="range" id="lb-range" ${sf ? 'min="800" max="3200" step="50"' : 'min="0" max="3" step="1"'}></div>
+        <label>Time control <select id="lb-tc"><option value="0">Unlimited</option><option value="60">1 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="1800">30 min</option></select></label>
+        <label>Side <select id="lb-side"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+        <label>Sound <input type="checkbox" data-t="snd"></label>
+        <label>Effects <input type="checkbox" data-t="fx"></label>
+      </div>
+      <button class="lb-go">Play</button>`;
+    box.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; bots(); });
+    pick('[data-tab]', 'tab', tab);
     const r = $('lb-range');
     const show = () => {
-      $('lb-tier').textContent = TIERS.find(t => +r.value < t[0])[1];
-      $('lb-elo').textContent = r.value;
-      r.style.setProperty('--p', (r.value - 800) / 24 + '%');
+      $('lb-elo').textContent = sf ? r.value : window.meElo;
+      r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%');
     };
-    r.value = SF.elo; show();
+    r.value = sf ? SF.elo : ME_LEVELS.indexOf(window.meElo); show();
+    r.oninput = () => {
+      if (sf) { $('elo').value = r.value; $('elo').dispatchEvent(new Event('input')); }
+      else {
+        window.meElo = ME_LEVELS[r.value];
+        const [t, c] = window.meTag(window.meElo), el = box.querySelector('.lb-bot .tag');
+        el.textContent = t; el.className = 'tag ' + c;
+      }
+      show();
+    };
     $('lb-tc').value = window.botTc || 0;
-    const go = box.querySelector('.lb-go');
-    const ready = () => { go.disabled = !chosen; go.textContent = chosen ? 'Play' : 'Select an Elo first'; };
-    r.onpointerup = () => { chosen = true; ready(); };
-    ready();
-    r.oninput = () => { chosen = true; ready(); $('elo').value = r.value; $('elo').dispatchEvent(new Event('input')); show(); };
+    $('lb-side').value = side;
+    $('lb-side').onchange = e => side = e.target.value;
     box.querySelectorAll('[data-t]').forEach(c => {
       const b = $(c.dataset.t);
       c.checked = /on$/.test(b.textContent);
       c.onchange = () => b.click();
     });
-    box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { side = b.dataset.s; pick('[data-s]', 's', side); });
-    pick('[data-s]', 's', side);
-    const start = me => {
-      window.meBot = me;
+    const go = box.querySelector('.lb-go');
+    go.onclick = async () => {
+      if (!sf) {
+        go.disabled = true; go.textContent = 'Loading your games…';
+        try { await window.ME.ready(t => go.textContent = t); }
+        catch (e) { go.disabled = false; go.textContent = 'Couldn’t load games. Tap to retry'; return; }
+        if (!go.isConnected) return;
+      }
+      window.meBot = !sf;
       const mine = side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side;
+      const tc = +$('lb-tc').value;
       close(); leaveOnline(); skipCine(); cancelDrag();
-      window.botTc = +$('lb-tc').value;
+      window.botTc = tc;
       cpu = mine === 'w' ? 'b' : 'w'; bot = true;
       started = true; init(); next();
-    };
-    box.querySelector('.lb-go').onclick = () => start(false);
-    $('lb-me').onclick = async () => {
-      const btn = $('lb-me');
-      btn.disabled = true; btn.textContent = 'Loading your games…';
-      try {
-        await window.ME.ready(t => btn.textContent = t);
-        if (btn.isConnected) start(true);
-      } catch (e) { btn.disabled = false; btn.textContent = 'Couldn’t load games. Tap to retry'; }
     };
   }
 
@@ -88,6 +100,7 @@
   function route() {
     const page = { '#bots': bots, '#online': online, ...window.PAGES }[location.hash];
     app.classList.toggle('lobby', !!page);
+    app.classList.toggle('bots', location.hash === '#bots');
     box.hidden = !page;
     window.showHome?.(location.hash === '#home');
     setup = !!page;

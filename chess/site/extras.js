@@ -81,7 +81,14 @@
     picture('top', opp.pic); picture('bot', two && !online ? '' : window.myProfile?.().pic);
     if (online) { set('top', opp.name || 'Opponent', theirs); set('bot', me, mine); }
     else if ($('#nv-2p.on')) { set('top', theirs, 'Friend'); set('bot', mine, 'Friend'); }
-    else { set('top', window.meBot ? 'FloppaBoii 🇩🇿' : 'Stockfish', window.meBot ? 'Your bot' : 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
+    else { set('top', window.meBot ? 'FloppaBoii 🇩🇿' : 'Stockfish', window.meBot ? 'Elo ' + window.meElo : 'Elo ' + ($('#eloV')?.textContent || '')); set('bot', me, 'You'); }
+    // Bot picture and tag.
+    const isBot = !online && !$('#nv-2p.on'), pa = box.querySelector('.top .pa');
+    if (isBot) {
+      const [text, cls] = window.meBot ? window.meTag(window.meElo) : ['BOT', 'ai'], t = document.createElement('span');
+      t.className = 'tag ' + cls; t.textContent = text; box.querySelector('.top b').prepend(t);
+    }
+    if (isBot) { pa.classList.add('has'); pa.style.backgroundImage = `url("img/bot-${window.meBot ? 'floppa' : 'stockfish'}.jpg")`; }
   };
   window.updateCards = update;
   const watch = new MutationObserver(update);
