@@ -2,23 +2,23 @@
 window.CHAT_LINES = {
   // Level 1500 (2000 and 2500 use these too)
   low: {
-    start: ['Good luck. You’ll need it 😄', 'Salam! Let’s play.'],
-    end: ['GG! Rematch?'],
-    queenTaken: ['My queen!! Okay, that hurt.', 'You took my queen? Rude.'],
-    check: ['A check? Cute.', 'Okay, I see you.'],
-    pieceTaken: ['I wanted that piece.', 'Fair trade… maybe.'],
-    castle: ['Castling already? Playing it safe.'],
-    trivia: ['I learned from {count} of my blitz and bullet games.', 'About {captures} of every 100 moves I make are captures.', 'I give check in about {checks} of every 100 moves.', 'I move my {pieces}.', 'As White, my favourite first move is {favourite}.'],
+    start: ["Good luck. You’ll need it 😄", "Yo! Let’s play."],
+    end: ["GG! Rematch?", "Ahh! Almost almost."],
+    queenTaken: ["My queen!! Okay, that hurt.", "You took my queen? Calculated, calculated."],
+    check: ["A check? Cute.", "Okay, I see you."],
+    pieceTaken: ["And he sacrifices... The gaaame!", "Fair trade… maybe."],
+    castle: ["Ooh i like that! Be careful of the attack."],
+    trivia: ["I learned from {count} of my blitz and bullet games.", "My creator is me actually.", "I really like the caro-kann, especially against the alien gambit!", "Let’s bring up my {pieces}.", "As White, i play E4 and forget."],
   },
   // Level 3200
   gm: {
-    start: ['You picked 3200. Brave.', 'Grandmaster mode. No mercy.'],
-    end: ['GG. That’s why it says GM.'],
-    queenTaken: ['Take it. I’ve calculated further.'],
-    check: ['That check changes nothing.', 'Noted.'],
-    pieceTaken: ['Exactly as planned.', 'Are you sure you wanted that?'],
-    castle: ['Good. Now your king has an address.'],
-    trivia: ['This is still my style, just without the blunders.', 'I learned from {count} of my games, then stopped forgiving.'],
+    start: ["You picked 3200. Brave.", "Grandmaster mode. No mercy."],
+    end: ["GG. That’s why it says GM.", "Aah! Almost Almost", "Skill issue i guess."],
+    queenTaken: ["Take it. I’ve calculated further."],
+    check: ["What is this diddyblud doing?", "Alright. why not?"],
+    pieceTaken: ["Calculated.", "Are you sure you wanted that?"],
+    castle: ["Good. Now your king has an address."],
+    trivia: ["This is still my style, just without the blunders.", "I learned from {count} of my games, then Stockfished carried.", "did you know i beat stockfish at max level on chess.com ? playing as Black!"],
   },
   // Extra advice at 2000 and 2500
   coach: {
