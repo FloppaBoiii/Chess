@@ -742,7 +742,7 @@ body.ph-on #side{z-index:50}
 #news button{padding:12px 28px;border:0;border-radius:99px;background:#72ad5c;color:#fff;font-weight:700}
 
 /* History, friends and settings */
-:is(#lobby:has(#so-code),.card:has(#s-snd)){background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(18,22,18,.6)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.2)!important;border-radius:24px!important;color:#fff}
+:is(#lobby:has(#ghist),#lobby:has(#so-code),.card:has(#s-snd)){background:#2a2c28!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:24px!important;color:#fff}
 :is(#lobby,.card) h4{margin:14px 0 6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65;text-align:left}
 .gh-tabs{display:flex;padding:3px;border-radius:99px;background:rgba(0,0,0,.3)}
 #lobby .gh-tabs button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;padding:8px}
@@ -806,46 +806,22 @@ body.puzzling #m-acts{display:none!important}
 #wrap .flip .sq .bang{top:auto;right:auto;bottom:1px;left:1px;transform:rotate(180deg)}
 #wrap#wrap .sq.brill{--ov:rgba(0,229,255,.8)}
 
-.gh-open u{text-decoration:none;font-size:.7rem;opacity:.6;margin:0 -6px}
-.gh-open img{width:36px;height:36px}
-/* Puzzles and history: text only */
-:root:root #app#app#app #pz,:root:root #app#app#app.lobby.hist #lobby{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-#lobby #ghist .gh{background:none!important}
-/* No sliding between pages */
-::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation:none!important}
-/* PC: a big board for games and puzzles */
-@media (min-width:1000px){
-  :root:root:root:has(#app:not(.lobby)){--bs:max(420px,min(calc(100dvh - 110px),calc(100vw - 750px)))!important}
-  :root:root:root:has(body.puzzling #app:not(.lobby)){--bs:max(420px,min(calc(100dvh - 100px),calc(100vw - 660px)))!important}
-  #app#app#app #pz{position:fixed;z-index:30;top:50%;transform:translateY(-50%);width:300px;max-height:96dvh;overflow-y:auto;margin:0}
-}
-/* history rows in the narrow column: pictures on top, details under them */
-#lobby #ghist .gh-open{flex-wrap:wrap;gap:8px}
-.gh-open span{flex:1 0 100%;order:2}.gh-open em{margin-left:auto}
-
-/* Game history is its own page: no board behind it */
+/* Game history: its own page */
 #app#app#app#app.lobby.hist :is(#wrap,#players,#status,#panel){display:none!important}
-#app#app#app#app.lobby.hist #lobby{position:fixed!important;z-index:20;inset:0!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;overflow-y:auto;border-radius:0;margin:0;padding:calc(72px + env(safe-area-inset-top,0px)) 16px calc(100px + env(safe-area-inset-bottom,0px))!important;display:flex;flex-direction:column;gap:14px}
+#app#app#app#app.lobby.hist #lobby{position:fixed!important;z-index:20;inset:0!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;overflow-y:auto;margin:0;padding:calc(72px + env(safe-area-inset-top,0px)) 16px calc(100px + env(safe-area-inset-bottom,0px))!important;display:flex;flex-direction:column;gap:14px;background:none!important;border:0!important;box-shadow:none!important;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 #app.hist #lobby>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto;flex:none}
 #app#app#app.hist #lobby #ghist .gh-open{flex-wrap:nowrap;gap:10px}
-#app#app#app.hist .gh-open span{flex:1 1 0;order:0}
-#app.hist .gh-open em{margin-left:0}
-@media (min-width:861px){#app#app#app#app.lobby.hist #lobby{left:318px!important;padding-top:32px!important;padding-bottom:32px!important}}
-/* PC: puzzle text on the right of the board */
-@media (min-width:1000px){
-  #app#app#app #pz{left:auto!important;right:16px!important}
-  body.puzzling #app#app #game{padding-left:0;padding-right:310px}
-}
-
-/* Liquid glass bot panel */
-#app#app#app.bots #lobby{background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1)),rgba(18,22,18,.42);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.4);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-#app#app#app.bots #lobby :is(.pc-head,.pc-foot){background:rgba(255,255,255,.06)}
-#app#app#app.bots #lobby :is(.lb-opts,.lb-tabs,.pc-list,.pc-row details){background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-#app#app#app.bots #lobby .lb-bot p{opacity:.9}
-/* Review button while replaying a game, and accuracy in history */
+.gh-open span{flex:1 1 0;min-width:0}
+.gh-open img{width:36px;height:36px}
+.gh-open u{text-decoration:none;font-size:.7rem;opacity:.6;margin:0 -6px}
+.gh-open s{text-decoration:none;font-size:.78rem;font-weight:700;white-space:nowrap}
 #rvb{position:fixed;z-index:24;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));padding:10px 22px;border:0;border-radius:99px;background:#72ad5c;color:#fff;font-weight:700}
 #rvb[hidden]{display:none}
-@media (min-width:861px){#rvb{left:auto;right:16px;bottom:16px;transform:none}}
-.gh-open s{text-decoration:none;font-size:.78rem;font-weight:700;white-space:nowrap;margin-left:auto}
-.gh-open s+em{margin-left:0!important}
-@media (max-width:860px){#app#app#app.hist #lobby #ghist .gh-open{gap:6px;padding:8px 2px;font-size:.85rem}#app.hist .gh-open img{width:30px;height:30px}#app.hist .gh-open u{display:none}.gh-open i{font-size:.72rem}.gh-open s{font-size:.72rem}}
+@media (min-width:861px){#app#app#app#app.lobby.hist #lobby{left:318px!important;padding-top:32px!important;padding-bottom:32px!important}#rvb{left:auto;right:16px;bottom:16px;transform:none}}
+@media (max-width:860px){#app#app#app.hist #lobby #ghist .gh-open{gap:6px;padding:8px 2px;font-size:.85rem}#app.hist .gh-open img{width:30px;height:30px}#app.hist .gh-open u{display:none}}
+/* Puzzles: bigger board on PC, text on its right */
+@media (min-width:1000px){
+  :root:root:root:has(body.puzzling){--bs:max(420px,min(calc(100dvh - 100px),calc(100vw - 660px)))!important}
+  #app#app#app #pz{position:fixed;z-index:30;left:auto;right:16px;top:50%;transform:translateY(-50%);width:300px;max-height:96dvh;overflow-y:auto;margin:0;background:none;border:0;box-shadow:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+  body.puzzling #app#app #game{padding-right:310px}
+}

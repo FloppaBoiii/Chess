@@ -118,6 +118,9 @@
   const baseInit = init;
   init = function () { if (!loading) leave(); baseInit(); }; // starting any game ends puzzle mode
 
+  // Going to any other page ends puzzle mode, so its board and text don't stay behind.
+  addEventListener('hashchange', () => { if (location.hash && window.puzzling) init(); });
+
   window.openPuzzles = async () => {
     closeSide();
     try { all ||= await (await fetch('puzzles.json')).json(); } catch (e) { return alert('Couldn’t load puzzles. Please try again.'); }
