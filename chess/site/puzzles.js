@@ -33,10 +33,7 @@
     el.querySelector('#pzt').textContent = you();
     const rows = el.querySelector('#pzg');
     rows.innerHTML = '';
-    // Phones show the two newest rows, so the buttons stay within reach.
-    const from = matchMedia('(max-width:860px)').matches ? Math.max(0, (Math.ceil(st.list.length / PER_ROW) - 2) * PER_ROW) : 0;
     st.list.forEach((it, i) => {
-      if (i < from) return;
       const b = document.createElement('button');
       b.className = 's' + it.s + (i === st.at ? ' on' : '');
       b.setAttribute('aria-label', 'Puzzle ' + (i + 1) + [', not solved yet', ', solved', ', missed'][it.s]);
