@@ -126,8 +126,6 @@
       const line = (c, name) => `<p>${name}: <b>${acc[c].length ? Math.round(acc[c].reduce((a, b) => a + b) / acc[c].length) : 100}%</b> accuracy · ${bad[c].Inaccuracy || 0} inaccuracies, ${bad[c].Mistake || 0} mistakes, ${bad[c].Blunder || 0} blunders</p>`;
       out.innerHTML = line('w', 'White') + line('b', 'Black') + `<p class="rv-key">${Object.keys(SYM).map(k => `<span class="${k}">${SYM[k]} ${k}</span>`).join(' ')}</p><div class="rv-list">${list}</div>`;
       out.querySelectorAll('[data-n]').forEach(b => b.onclick = () => show(+b.dataset.n));
-      const mean = c => acc[c].length ? Math.round(acc[c].reduce((a, b) => a + b) / acc[c].length) : 100;
-      window.saveAccuracy?.(moves, [mean('w'), mean('b')]);
       show(at);
     }
     eng.postMessage('uci'); eng.postMessage('isready');

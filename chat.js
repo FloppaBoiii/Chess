@@ -35,7 +35,7 @@
     const sum = k => d.habits.reduce((a, h) => a + h[k], 0), n = sum('n') || 1, first = window.ME.first();
     const facts = {
       count: d.count, captures: Math.round(sum('cap') / n * 100), checks: Math.round(sum('chk') / n * 100),
-      pieces: sum('N') > sum('B') ? 'knights' : 'bishops',
+      pieces: sum('N') > sum('B') ? 'knights more than my bishops' : 'bishops more than my knights',
       favourite: first && first.slice(0, 2) + ' to ' + first.slice(2, 4),
     };
     const usable = lines().trivia.filter(t => [...t.matchAll(/\{(\w+)\}/g)].every(m => facts[m[1]] !== undefined));
