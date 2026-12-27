@@ -823,24 +823,3 @@ body.puzzling #m-acts{display:none!important}
   #app#app#app #pz{position:fixed;z-index:30;left:auto;right:16px;top:50%;transform:translateY(-50%);width:300px;max-height:96dvh;overflow-y:auto;margin:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
   body.puzzling #app#app #game{padding-right:310px}
 }
-
-/* No resign or draw when you are not playing */
-body:is(.replay,.watching) :is(#resign,#draw,#m-resign,#m-draw){display:none!important}
-#app #rvb,#m-bar #rvb{position:static;transform:none;width:100%;grid-column:1/-1;flex:1;padding:13px 22px;font-size:1rem}
-#m-bar #rvb{width:auto;white-space:nowrap}
-#rvb[hidden]{display:none!important}
-/* Puzzles on phones: buttons higher, nothing under the move arrows */
-@media (max-width:860px){
-  body.puzzling #status{display:none!important}
-  body.puzzling #pz{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:8px 12px}
-  body.puzzling #pzs{margin:0}
-  body.puzzling .pz-btns{order:1}
-  body.puzzling #pzg{order:2;width:100%;max-width:220px;gap:4px;margin:0 auto}
-}
-body.replay #status{visibility:hidden}
-@media (max-width:860px){
-  :root:root:root:has(body.puzzling){--bs:min(100vw,calc(100dvh - 380px))!important}
-  body.puzzling #wrap{width:var(--bs);margin-left:auto;margin-right:auto}
-  body.puzzling #wrap>:not(#pz){max-width:var(--bs);max-height:var(--bs)}
-  body.puzzling #pz{box-sizing:border-box;width:100%}
-}
