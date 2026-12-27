@@ -87,7 +87,16 @@
   init = function () { replay = null; freshGame(); };
   const openGame = open;
   open = function (g) { openGame(g); replay = GEN; };
-  setInterval(() => review.hidden = replay !== GEN || !U.length || !!location.hash, 300);
+  // Replays and spectating have no resign or draw; replays get one Game review button there instead.
+  setInterval(() => {
+    const replaying = replay === GEN && !location.hash;
+    document.body.classList.toggle('replay', replaying);
+    document.body.classList.toggle('watching', !!net?.watching);
+    review.hidden = !replaying || !U.length;
+    const phone = matchMedia('(max-width:860px)').matches;
+    const host = phone ? document.getElementById('m-acts') : document.getElementById('resign')?.parentNode;
+    if (host && review.parentNode !== host) host.appendChild(review);
+  }, 300);
 
   // For the history page
   window.GameHistory = {
