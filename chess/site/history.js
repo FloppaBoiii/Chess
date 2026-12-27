@@ -70,6 +70,25 @@
   let finished = null;
   render = function (...a) { baseRender(...a); if (over && id && finished !== id) { finished = id; save(); } };
 
+  // Game review hands its result back so the history list can show it.
+  window.saveAccuracy = (moves, acc) => {
+    const games = list(), line = moves.join(' ');
+    games.forEach(g => { if (g.moves.join(' ') === line) g.acc = acc; });
+    try { localStorage.setItem('chessGames', JSON.stringify(games)); } catch (e) {}
+  };
+
+  // A "Review game" button while you replay a game from history.
+  const review = document.createElement('button');
+  review.id = 'rvb'; review.hidden = true; review.textContent = 'Review game';
+  review.onclick = () => window.reviewGame();
+  document.body.appendChild(review);
+  let replay = null;
+  const freshGame = init;
+  init = function () { replay = null; freshGame(); };
+  const openGame = open;
+  open = function (g) { openGame(g); replay = GEN; };
+  setInterval(() => review.hidden = replay !== GEN || !U.length || !!location.hash, 300);
+
   // For the history page
   window.GameHistory = {
     save,

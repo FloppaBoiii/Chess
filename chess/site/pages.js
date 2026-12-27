@@ -115,7 +115,8 @@
       const who = g.mode === '2p' ? '2 players' : g.mode === 'online' ? 'Online game' : g.vsMe ? 'FloppaBoii · ' + (g.meElo || 1500) : 'Stockfish · ' + g.elo;
       row.className = 'gh';
       view.className = 'gh-open';
-      view.innerHTML = `<img src="${pic}" alt=""><span><b>${who}</b><i>${Math.ceil(g.uci.length / 2)} ${g.uci.length > 2 ? "moves" : "move"} · ${new Date(g.t).toLocaleDateString()}</i></span><em class="r-${res}">${res}</em>`;
+      const you = window.myProfile?.().pic || 'img/ui/crown.png';
+      view.innerHTML = `<img src="${you}" alt="You"><u>vs</u><img src="${pic}" alt="Opponent"><span><b>${who}</b><i>${Math.ceil(g.moves.length / 2)} ${g.moves.length > 2 ? "moves" : "move"} · ${new Date(g.started || g.updated).toLocaleDateString()}</i></span>${g.acc ? `<s title="Accuracy: you : opponent">${g.acc[g.me === 'b' ? 1 : 0]}% : ${g.acc[g.me === 'b' ? 0 : 1]}%</s>` : ''}<em class="r-${res}">${res}</em>`;
       view.onclick = () => GameHistory.open(g);
       del.className = 'gh-del'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete this game');
       del.onclick = () => { GameHistory.remove(g.id); history(box); };
