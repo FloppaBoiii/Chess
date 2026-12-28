@@ -859,3 +859,5 @@ body.puzzling #app#app #status{display:none!important}
 
 /* Game review in the phone's bottom bar: as wide as its text */
 #m-bar #m-acts #rvb{flex:none;width:auto;padding:0 22px;font-size:.95rem}
+
+#acct-box{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;text-align:center}
