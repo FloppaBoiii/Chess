@@ -79,14 +79,14 @@
 
   // A "Review game" button while you replay a game from history.
   const review = document.createElement('button');
-  review.id = 'rvb'; review.hidden = true; review.textContent = 'Review game';
+  review.id = 'rvb'; review.hidden = true; review.textContent = 'Game review';
   review.onclick = () => window.reviewGame();
   document.body.appendChild(review);
   let replay = null;
   const freshGame = init;
   init = function () { replay = null; freshGame(); };
   const openGame = open;
-  open = function (g) { openGame(g); replay = GEN; };
+  open = function (g) { openGame(g); replay = g.result === '*' ? null : GEN; }; // unfinished games can still be resigned
   // Replays and spectating have no resign or draw; replays get one Game review button there instead.
   setInterval(() => {
     const replaying = replay === GEN && !location.hash;

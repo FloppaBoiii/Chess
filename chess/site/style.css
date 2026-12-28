@@ -823,3 +823,36 @@ body.puzzling #m-acts{display:none!important}
   #app#app#app #pz{position:fixed;z-index:30;left:auto;right:16px;top:50%;transform:translateY(-50%);width:300px;max-height:96dvh;overflow-y:auto;margin:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
   body.puzzling #app#app #game{padding-right:310px}
 }
+
+/* Play online, PC */
+@media (min-width:861px){
+#app#app#app #lobby:has(.on-pc){padding:0;gap:0;overflow:hidden}
+.on-pc{display:flex;flex-direction:column;flex:1;min-height:0}
+.on-pc .pc-head{margin:0}
+.on-body{display:flex;flex-direction:column;gap:10px;padding:0 14px 12px;overflow-y:auto}
+#app#app .on-body h4{margin:12px 0 0}
+.on-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app#app .on-times button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;margin:0}
+.on-times img,.on-row img{width:26px;height:26px;object-fit:contain}
+.on-times i,.on-row i{display:block;font-style:normal;opacity:.65;font-size:.78rem}
+#app#app #lobby .on-pc .lb-go{margin:4px 0;width:100%;flex:none}
+#app#app .on-row{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px;margin:0}
+.on-soon{margin:auto 0 0!important;padding:12px}
+#app.lobby:has(.on-pc) #players .top{visibility:hidden}
+}
+/* Replays and spectating: no resign or draw */
+body:is(.replay,.watching) :is(#resign,#draw,#m-resign,#m-draw){display:none!important}
+body.watching :is(#offers,#m-acts){display:none!important}
+:is(#offers,#m-acts) #rvb{position:static;transform:none;flex:1;margin:0;white-space:nowrap}
+/* Puzzles on phones: keep Hint, Skip and Exit above the bottom bar */
+@media (max-width:860px){
+#app#app#app #pz{margin-top:6px;padding:8px 12px}
+#app#app #pzs{margin:4px 0}
+#app#app #pzg{max-width:290px;gap:4px;margin-bottom:8px}
+#app#app .pz-btns button{padding:8px 20px;margin:0}
+}
+@media (max-width:860px){
+:root:root:root:root:has(body.puzzling){--bs:min(100vw - 8px,100dvh - 340px)!important}
+body.puzzling #app#app #status{display:none!important}
+}
+@media (max-width:860px){body.puzzling #app#app#app#app #main{padding-top:calc(62px + env(safe-area-inset-top,0px))!important;justify-content:flex-start}}

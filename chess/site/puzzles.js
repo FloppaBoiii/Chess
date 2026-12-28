@@ -5,6 +5,8 @@
   try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   const PER_ROW = 10;
+  const rows = () => matchMedia('(max-width:860px)').matches ? 2 : 3;
+  const trim = () => { while (st.list.length > PER_ROW * rows()) { st.list.splice(0, PER_ROW); st.at = Math.max(0, st.at - PER_ROW); } };
   let all, el, line, step, pz, item, wrong, loading, fx, token = 0;
 
   function fromFen(fen) {
@@ -51,7 +53,7 @@
     save(); panel();
   }
 
-  // Adds a new gray box; after three full rows the oldest row leaves.
+  // Adds a new gray box; after the last full row the oldest row leaves.
   function add() {
     const seen = new Set(st.seen), target = Math.max(st.r, all[0][3]);
     let pool = [];
@@ -59,7 +61,7 @@
     if (!pool.length) { st.seen = []; pool = all; }
     const p = pool[Math.random() * pool.length | 0];
     st.seen.push(p[0]); st.list.push({ id: p[0], s: 0 });
-    if (st.list.length > PER_ROW * 3) st.list.splice(0, PER_ROW);
+    trim();
     load(st.list.length - 1);
   }
 
@@ -138,6 +140,7 @@
     el.querySelector('#pzx').onclick = () => { leave(); init(); location.hash = 'bots'; };
     // Drop boxes whose puzzle no longer exists, then resume where you were.
     st.list = st.list.filter(it => all.some(p => p[0] === it.id));
+    trim();
     if (st.list.length) load(Math.min(st.at, st.list.length - 1)); else add();
   };
 

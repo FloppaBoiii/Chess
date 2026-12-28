@@ -99,7 +99,33 @@
     };
   }
 
+  // PC version: time controls always visible, same frame as the Play Bots panel.
+  function onlinePc() {
+    const icons = { bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', inf: 'clock' };
+    box.innerHTML = `<div class="on-pc">
+      <h2 class="pc-head"><img src="img/ui/globe.png" alt=""> Play Online</h2>
+      <div class="on-body"><h4>Time control</h4>
+        <div class="on-times">${TIMES.map(t => `<button data-c="${t[0]}"><img src="img/ph/${icons[t[0]]}.png" alt=""><b>${t[2]}</b><i>${t[1]}</i></button>`).join('')}</div>
+        <button class="lb-go"></button>
+        <button class="on-row" id="lb-friend"><img src="img/ph/challenge.png" alt=""><span><b>Play a friend</b><i>Send a link or pick a friend</i></span></button>
+        <button class="on-row" id="on-watch"><img src="img/ph/watch.png" alt=""><span><b>Watch live games</b><i>See who is playing now</i></span></button>
+      </div>
+      <p class="on-soon">Custom challenges and tournaments are coming soon.</p></div>`;
+    const go = box.querySelector('.lb-go');
+    const set = () => {
+      const t = TIMES.find(x => x[0] === time);
+      pick('[data-c]', 'c', time);
+      go.textContent = t[0] === 'inf' ? 'Start unlimited game' : `Start ${t[2]} game`;
+    };
+    box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { time = b.dataset.c; set(); });
+    go.onclick = () => { close(); cpu = 'b'; findMatch(SECONDS[time]); };
+    $('lb-friend').onclick = () => window.social.menu(SECONDS[time]);
+    $('on-watch').onclick = () => { location.hash = 'watch'; };
+    set();
+  }
+
   function online() {
+    if (matchMedia('(min-width:861px)').matches) return onlinePc();
     box.innerHTML = `<h2>Play online</h2>
       <details class="lb-time"><summary></summary>${TIMES.map(t => `<button data-c="${t[0]}">${t[1]} <small>${t[2]}</small></button>`).join('')}</details>
       <button class="lb-go"></button>

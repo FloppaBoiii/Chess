@@ -95,7 +95,7 @@
       if (!box.isConnected) return eng.terminate();
       out.textContent = `Analysing ${i} of ${moves.length}…`;
       eng.postMessage('position startpos moves ' + moves.slice(0, i).join(' '));
-      eng.postMessage('go depth 12');
+      eng.postMessage('go depth 14');
     };
     eng.onerror = () => out.textContent = 'The engine couldn’t start. Close this and try again.';
     eng.onmessage = e => {
@@ -123,10 +123,22 @@
         notes[n] = tag + (u === found[n].best || brilliant ? '' : `, engine preferred ${found[n].best.slice(0, 2)} to ${found[n].best.slice(2, 4)}`);
         return (n % 2 ? '' : `<span>${n / 2 + 1}.</span>`) + `<button title="${tag}" data-n="${n + 1}" class="${tag}">${sans[n]} <b>${SYM[tag]}</b></button>`;
       }).join('');
-      const line = (c, name) => `<p>${name}: <b>${acc[c].length ? Math.round(acc[c].reduce((a, b) => a + b) / acc[c].length) : 100}%</b> accuracy · ${bad[c].Inaccuracy || 0} inaccuracies, ${bad[c].Mistake || 0} mistakes, ${bad[c].Blunder || 0} blunders</p>`;
+      // Game accuracy the way Lichess does it: sharp moments weigh more, and the
+      // harmonic mean stops a pile of easy moves from hiding the blunders.
+      const wins = found.map(f => f.win), size = Math.max(2, Math.min(8, Math.floor(moves.length / 10)));
+      const weights = moves.map((_, n) => {
+        const from = Math.max(0, Math.min(n - size + 2, wins.length - size)), part = wins.slice(from, from + size);
+        const avg = part.reduce((a, b) => a + b) / part.length;
+        return Math.max(.5, Math.min(12, Math.sqrt(part.reduce((a, b) => a + (b - avg) ** 2, 0) / part.length)));
+      });
+      const mean = c => {
+        let sum = 0, w = 0, inv = 0;
+        acc[c].forEach((a, k) => { const x = weights[2 * k + (c === 'b')]; sum += a * x; w += x; inv += 1 / Math.max(10, a); }); // floor: one disaster must not sink the whole game
+        return w ? Math.round((sum / w + acc[c].length / inv) / 2) : 100;
+      };
+      const line = (c, name) => `<p>${name}: <b>${mean(c)}%</b> accuracy · ${bad[c].Inaccuracy || 0} inaccuracies, ${bad[c].Mistake || 0} mistakes, ${bad[c].Blunder || 0} blunders</p>`;
       out.innerHTML = line('w', 'White') + line('b', 'Black') + `<p class="rv-key">${Object.keys(SYM).map(k => `<span class="${k}">${SYM[k]} ${k}</span>`).join(' ')}</p><div class="rv-list">${list}</div>`;
       out.querySelectorAll('[data-n]').forEach(b => b.onclick = () => show(+b.dataset.n));
-      const mean = c => acc[c].length ? Math.round(acc[c].reduce((a, b) => a + b) / acc[c].length) : 100;
       window.saveAccuracy?.(moves, [mean('w'), mean('b')]);
       show(at);
     }
