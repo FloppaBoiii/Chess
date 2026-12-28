@@ -15,7 +15,7 @@
   let tab = 'sf';
   const ME_LEVELS = [1500, 2000, 2500, 3200];
   const BOTS = {
-    sf: ['Stockfish', 'BOT', 'img/bot-stockfish.png', 'Free, open-source chess engine, trusted by grandmasters and chess platforms worldwide.'],
+    sf: ['Stockfish', 'BOT', 'img/bot-stockfish.png?v=2', 'Free, open-source chess engine, trusted by grandmasters and chess platforms worldwide.'],
     me: ['FloppaBoii \u{1F1E9}\u{1F1FF}', 'GM', '', 'Plays like me: my openings and my habits, learned from my Chess.com blitz and bullet games.'],
   };
 

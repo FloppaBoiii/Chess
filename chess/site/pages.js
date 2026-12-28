@@ -111,7 +111,7 @@
     if (!games.length) list.textContent = only === 'All' ? 'No saved games yet. Make a move and it will show up here.' : 'No games here yet.';
     for (const g of games) {
       const row = document.createElement('div'), view = document.createElement('button'), del = document.createElement('button');
-      const res = outcome(g), pic = g.mode !== 'cpu' ? 'img/ui/friends.png' : g.vsMe ? window.mePic(g.meElo || 1500) : 'img/bot-stockfish.png';
+      const res = outcome(g), pic = g.mode !== 'cpu' ? 'img/ui/friends.png' : g.vsMe ? window.mePic(g.meElo || 1500) : 'img/bot-stockfish.png?v=2';
       const who = g.mode === '2p' ? '2 players' : g.mode === 'online' ? 'Online game' : g.vsMe ? 'FloppaBoii · ' + (g.meElo || 1500) : 'Stockfish · ' + g.elo;
       row.className = 'gh';
       view.className = 'gh-open';

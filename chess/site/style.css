@@ -856,3 +856,6 @@ body.watching :is(#offers,#m-acts){display:none!important}
 body.puzzling #app#app #status{display:none!important}
 }
 @media (max-width:860px){body.puzzling #app#app#app#app #main{padding-top:calc(62px + env(safe-area-inset-top,0px))!important;justify-content:flex-start}}
+
+/* Game review in the phone's bottom bar: as wide as its text */
+#m-bar #m-acts #rvb{flex:none;width:auto;padding:0 22px;font-size:.95rem}

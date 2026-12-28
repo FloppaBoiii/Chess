@@ -89,7 +89,7 @@
       const [text, cls] = mb ? window.meTag(window.meElo) : ['BOT', 'ai'], t = document.createElement('span');
       t.className = 'tag ' + cls; t.textContent = text; box.querySelector('.top b').prepend(t);
     }
-    if (isBot) { pa.classList.add('has'); pa.style.backgroundImage = `url("${mb ? window.mePic(window.meElo) : 'img/bot-stockfish.png'}")`; pa.classList.toggle('sf', !mb); }
+    if (isBot) { pa.classList.add('has'); pa.style.backgroundImage = `url("${mb ? window.mePic(window.meElo) : 'img/bot-stockfish.png?v=2'}")`; pa.classList.toggle('sf', !mb); }
   };
   window.updateCards = update;
   const watch = new MutationObserver(update);

@@ -54,7 +54,13 @@
     document.getElementById('mode').textContent='Mode: online';
     card.innerHTML='<div class="rs"><h2>Looking for an opponent</h2><p>You’ll be paired with the next player who presses Start game.</p><button class="rs-re">Cancel</button></div>';
     card.classList.remove('closed');card.hidden=false;
-    card.querySelector('button').onclick=()=>{leaveOnline();init();location.hash='online';};
+    card.querySelector('button').onclick=()=>{
+      leaveOnline();init();
+      if(!matchMedia('(max-width:860px)').matches){location.hash='online';return;}
+      // Phone: back to Home with the Play sheet open, where the search started.
+      addEventListener('hashchange',()=>document.getElementById('ph-play').click(),{once:true});
+      location.hash='home';
+    };
   }
   window.findMatch=findMatch;
   window.rejoin=room=>{window.closeLobby?.();join(room);};
