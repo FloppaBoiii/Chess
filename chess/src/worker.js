@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../site/rules.js';
+import { auth } from './auth.js';
 const { FL, startPos, mv, legal, ending } = globalThis.Rules;
 
 function isLegal(moves, uci) {
@@ -124,6 +125,7 @@ export class Room extends DurableObject {
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname.startsWith('/auth/')) return auth(request, this.ctx.storage, this.env.GOOGLE_CLIENT_ID || '');
     if (new URL(request.url).pathname === '/social') return this.social(request);
     if (new URL(request.url).pathname === '/match') return this.match();
     const url = new URL(request.url);
@@ -331,6 +333,9 @@ export class Room extends DurableObject {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith('/auth/')) {
+      return env.ROOMS.get(env.ROOMS.idFromName('accounts')).fetch(request);
+    }
     if (new URL(request.url).pathname === '/live') {
       return Response.json(await env.ROOMS.get(env.ROOMS.idFromName('social')).liveList());
     }
