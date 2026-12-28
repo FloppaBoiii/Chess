@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../site/rules.js';
-import { auth } from './auth.js';
+import { auth, whoami, sha } from './auth.js';
 const { FL, startPos, mv, legal, ending } = globalThis.Rules;
 
 function isLegal(moves, uci) {
@@ -31,7 +31,7 @@ export class Room extends DurableObject {
     const get = async c => (await this.ctx.storage.get('u:' + c)) || null;
     const put = (c, u) => this.ctx.storage.put('u:' + c, u);
     const me = (await get(code)) || { friends: [], requests: [], invite: null };
-    me.name = String(m.name || '').slice(0, 16) || 'Guest';
+    me.name = me.user = m.user; // set by the server from the session
     me.pic = goodPic(m.pic) ? m.pic : '';
     me.seen = Date.now();
 
@@ -82,7 +82,7 @@ export class Room extends DurableObject {
 
     const card = async c => {
       const u = await get(c);
-      return { code: c, name: u?.name || 'Guest', pic: u?.pic || '', online: Date.now() - (u?.seen || 0) < 25000 };
+      return { code: c, user: u?.user || '', name: u?.name || 'Guest', pic: u?.pic || '', online: Date.now() - (u?.seen || 0) < 25000 };
     };
     const inv = me.invite && Date.now() - me.invite.at < 60000 ? me.invite : null;
     return Response.json({
@@ -92,6 +92,16 @@ export class Room extends DurableObject {
       requests: await Promise.all(me.requests.map(card)),
       invite: inv && { room: inv.room, name: (await card(inv.from)).name }
     });
+  }
+
+  async account(cookies) {
+    const u = await whoami(cookies, this.ctx.storage);
+    return u?.username ? { username: u.username, social: u.social } : null;
+  }
+  async friendsOf(id) {
+    const me = await this.ctx.storage.get('u:' + (await sha(id)).slice(0, 8));
+    const all = await Promise.all((me?.friends || []).map(c => this.ctx.storage.get('u:' + c)));
+    return all.filter(u => u?.user).map(u => ({ username: u.user, pic: u.pic || '', online: Date.now() - u.seen < 25000 }));
   }
 
   // Live games list, kept by the shared 'social' instance.
@@ -125,7 +135,10 @@ export class Room extends DurableObject {
   }
 
   async fetch(request) {
-    if (new URL(request.url).pathname.startsWith('/auth/')) return auth(request, this.ctx.storage, this.env.GOOGLE_CLIENT_ID || '');
+    if (new URL(request.url).pathname.startsWith('/auth/')) {
+      const social = this.env.ROOMS.get(this.env.ROOMS.idFromName('social'));
+      return auth(request, this.ctx.storage, this.env.GOOGLE_CLIENT_ID || '', id => social.friendsOf(id));
+    }
     if (new URL(request.url).pathname === '/social') return this.social(request);
     if (new URL(request.url).pathname === '/match') return this.match();
     const url = new URL(request.url);
@@ -151,6 +164,10 @@ export class Room extends DurableObject {
       server.close(1000, 'full');
     } else {
       const color = ((await this.ctx.storage.get('flip')) ? 'bw' : 'wb')[i];
+      // Signed-in players show their username; everyone else gets a * on the end.
+      const account = await this.env.ROOMS.get(this.env.ROOMS.idFromName('accounts')).account(request.headers.get('Cookie'));
+      await this.ctx.storage.put('user:' + color, account?.username || '');
+      await this.ctx.storage.put('profile:' + color, { pic: '', ...(await this.ctx.storage.get('profile:' + color)), name: account?.username || (await this.ctx.storage.get('profile:' + color))?.name || 'Guest*' });
       for (const old of this.ctx.getWebSockets(color)) old.close(1000, 'replaced');
       this.ctx.acceptWebSocket(server, [color]);
       const moves = (await this.ctx.storage.get('moves')) || [];
@@ -194,7 +211,8 @@ export class Room extends DurableObject {
       return;
     }
     if (msg.profile) { // name and picture shown to the other player
-      const name = String(msg.profile.name || '').slice(0, 16), pic = msg.profile.pic;
+      const pic = msg.profile.pic, user = await this.ctx.storage.get('user:' + color);
+      const name = user || (String(msg.profile.name || '').replace(/\*/g, '').slice(0, 16) || 'Guest') + '*';
       const ok = typeof pic === 'string' && pic.length <= 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
       await this.ctx.storage.put('profile:' + color, { name, pic: ok ? pic : '' });
       return this.presence();
@@ -341,7 +359,12 @@ export default {
     }
     if (new URL(request.url).pathname === '/social') {
       if (request.method !== 'POST') return new Response('POST only', { status: 405 });
-      return env.ROOMS.get(env.ROOMS.idFromName('social')).fetch(request);
+      // Friends need an account. The identity comes from the session, never from the page.
+      const account = await env.ROOMS.get(env.ROOMS.idFromName('accounts')).account(request.headers.get('Cookie'));
+      if (!account || request.headers.get('Origin') !== new URL(request.url).origin) return new Response('Sign in first', { status: 401 });
+      let body;
+      try { body = await request.json(); } catch { return new Response('Bad request', { status: 400 }); }
+      return env.ROOMS.get(env.ROOMS.idFromName('social')).fetch(new Request(request.url, { method: 'POST', body: JSON.stringify({ ...body, id: account.social, user: account.username }) }));
     }
     if (new URL(request.url).pathname === '/match') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
