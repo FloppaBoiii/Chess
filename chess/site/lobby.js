@@ -146,7 +146,7 @@
   }
 
   function route() {
-    const page = { '#bots': bots, '#online': online, ...window.PAGES }[location.hash];
+    const page = { '#bots': bots, '#online': online, ...window.PAGES }[location.hash.startsWith('#u/') ? '#u' : location.hash];
     app.classList.toggle('lobby', !!page);
     app.classList.toggle('bots', location.hash === '#bots');
     app.classList.toggle('hist', location.hash === '#history');

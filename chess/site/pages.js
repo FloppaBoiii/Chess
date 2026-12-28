@@ -4,11 +4,12 @@
   const KEY = 'chessName';
   const acct = $('nv-acct'), hist = $('nv-hist');
 
-  window.myProfile = () => ({ name: saved, pic });
-  const apply = name => {
-    acct.querySelector('.who b').textContent = name || 'Guest';
+  window.myProfile = () => ({ name: window.account?.user?.username || (saved.replace(/\*/g, '') || 'Guest') + '*', pic });
+  const apply = () => {
+    const name = window.myProfile().name;
+    acct.querySelector('.who b').textContent = name;
     const av = acct.querySelector('.av');
-    av.textContent = pic ? '' : (name || 'G')[0].toUpperCase();
+    av.textContent = pic ? '' : name[0].toUpperCase();
     av.style.background = pic ? `url("${pic}") center/cover` : '';
     window.updateCards?.();
     window.net?.act?.({ profile: window.myProfile() });

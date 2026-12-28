@@ -860,4 +860,45 @@ body.puzzling #app#app #status{display:none!important}
 /* Game review in the phone's bottom bar: as wide as its text */
 #m-bar #m-acts #rvb{flex:none;width:auto;padding:0 22px;font-size:.95rem}
 
-#acct-box{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;text-align:center}
+/* Profile pages */
+#app#app#app #lobby:has(.pr){position:fixed;inset:0 0 0 var(--prl,0px);width:auto;max-width:none;height:auto;max-height:none;margin:0;padding:24px;overflow-y:auto;background:none;border:0;box-shadow:none;transform:none;z-index:5;display:block}
+#app:has(.pr) #game{visibility:hidden}
+#app#app#app #lobby:has(.pr){visibility:visible}
+.pr{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.pr h2,.pr h3,#app#app .pr h2,#app#app .pr h3{margin:0;text-align:left}
+.pr-card{background:rgba(8,18,10,.88);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:16px}
+.pr-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.pr-head .pr-edit,.pr-head>div:last-child:not(:nth-child(2)){margin-left:auto}
+#app#app .pr button{margin:0;width:auto;padding:8px 16px}
+.pr-av{width:42px;height:42px;border-radius:6px;object-fit:cover;display:inline-grid;place-items:center;background:#35503a;font-weight:700;color:#fff}
+.pr-av.big{width:120px;height:120px;font-size:3rem}
+.pr-av.on{outline:2px solid #7bc25a}
+.pr-tabs{display:flex;gap:6px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px}
+#app#app .pr .pr-tabs button[aria-pressed=true]{box-shadow:inset 0 -3px #7bc25a}
+.pr-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.pr-cols>*{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pr-rating{display:flex;align-items:center;gap:14px;max-width:360px}
+.pr-rating img{width:36px}
+.pr-rating b{display:block;font-size:1.6rem}
+.pr-rating svg{flex:1;height:44px;color:#8fd0ee}
+.pr-scroll{overflow-x:auto}
+.pr table{width:100%;border-collapse:collapse;font-size:.88rem;text-align:left}
+.pr td,.pr th{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+.pr-streak b{font-size:1.2rem}
+.pr-theme{display:flex;justify-content:space-between;align-items:center}
+.pr-theme div{display:grid;grid-template-columns:repeat(3,34px)}
+.pr .pr-theme .sq{width:34px;height:34px;cursor:default;display:block;position:relative}
+.pr .pr-theme .pc{position:absolute;inset:0;width:100%;height:100%;background-size:contain}
+.pr-friends{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pr a{color:inherit}
+.pr[data-tab=Games] :is(aside,.pr-rating),.pr[data-tab=Friends] .pr-cols>div,.pr[data-tab=Friends] :is(.pr-streak,.pr-theme){display:none}
+.pr[data-tab=Games] .pr-cols,.pr[data-tab=Friends] .pr-cols{grid-template-columns:minmax(0,1fr)}
+.pr-editor{display:flex;flex-direction:column;gap:8px}
+.pr-editor[hidden]{display:none}
+.pr-editor.signed :is(#pf-name,label[for=pf-name],.lb-go,h2){display:none}
+.pr-pick input{width:100%;box-sizing:border-box}
+@media (max-width:860px){
+#app#app#app #lobby:has(.pr){inset:calc(62px + env(safe-area-inset-top,0px)) 0 76px;padding:10px}
+.pr-cols{grid-template-columns:minmax(0,1fr)}
+.pr-av.big{width:76px;height:76px}
+}

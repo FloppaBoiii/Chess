@@ -50,6 +50,8 @@
     const k = st.n < 30 ? 80 : 32, expected = 1 / (1 + 10 ** ((pz[3] - st.r) / 400));
     st.r = Math.max(0, Math.round(st.r + k * ((win ? 1 : 0) - expected)));
     st.n++; st.streak = win ? st.streak + 1 : 0; item.s = win ? 1 : 2;
+    st.log = [...(st.log || []), st.r].slice(-60);
+    st.days = [...new Set([...(st.days || []), new Date().toLocaleDateString('en-CA')])].slice(-400);
     save(); panel();
   }
 

@@ -16,7 +16,8 @@
   const say = text => { const p = $('so-msg'); if (p) p.textContent = text; };
 
   async function sync(extra = {}) {
-    if (!id) return;
+    if (!window.account?.user?.username) return;
+    id = 'session'; // the server takes the real identity from the sign-in cookie
     try {
       const res = await fetch('/social', { method: 'POST', body: JSON.stringify({ id, ...window.myProfile(), code: chatting(), with: chatting(), ...extra }) });
       if (!res.ok) throw new Error(res.status);
@@ -31,10 +32,7 @@
     return data;
   }
   function start() {
-    if (!id) {
-      id = crypto.randomUUID();
-      try { localStorage.setItem(KEY, id); } catch (e) {}
-    }
+    if (!window.account?.user?.username) return;
     if (!timer) timer = setInterval(() => { if (!document.hidden) sync(); }, 8000);
     sync();
   }
@@ -77,8 +75,10 @@
   function menu(tc = 0) {
     const d = dialog('<h2>Play a friend</h2><button>Send a link</button><button>Choose a friend</button>');
     const [, link, pick] = d.querySelectorAll('button');
+    if (!window.account?.user) pick.textContent = 'Sign in to choose a friend';
     link.onclick = () => { d.parentNode.remove(); invite(null, tc); };
     pick.onclick = async () => {
+      if (!window.account?.user) { d.parentNode.remove(); window.closeLobby(); location.hash = 'profile'; return; }
       link.remove(); pick.remove();
       const wait = el('p', 'Loading friends…'); d.append(wait);
       start();
@@ -179,5 +179,4 @@
   $('nv-pgn').before(nav);
   nav.onclick = () => { closeSide(); location.hash = 'social'; };
 
-  if (id) start(); // returning players receive challenges on every page
 })();
