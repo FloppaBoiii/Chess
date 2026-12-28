@@ -1,6 +1,7 @@
 {
   "name": "chess",
   "main": "src/worker.js",
+  "vars": { "GOOGLE_CLIENT_ID": "105010224841-3855fjmj73kk11mbtai2l91rfhkchs55.apps.googleusercontent.com" },
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./site", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
