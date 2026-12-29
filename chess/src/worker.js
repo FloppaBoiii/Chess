@@ -34,6 +34,10 @@ export class Room extends DurableObject {
     me.name = me.user = m.user; // set by the server from the session
     me.pic = goodPic(m.pic) ? m.pic : '';
     me.seen = Date.now();
+    // Drop friends and requests left over from before sign-in was required.
+    const real = async list => (await Promise.all(list.map(async c => (await get(c))?.user ? c : null))).filter(Boolean);
+    me.friends = await real(me.friends);
+    me.requests = await real(me.requests);
 
     const other = typeof m.code === 'string' && /^[0-9a-f]{8}$/.test(m.code) && m.code !== code ? m.code : null;
     const them = other ? await get(other) : null;
