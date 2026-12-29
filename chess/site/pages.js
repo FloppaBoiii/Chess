@@ -35,13 +35,21 @@
   const wallpaper = data => document.documentElement.style[data ? 'setProperty' : 'removeProperty']('--wall', data ? `url("${data}")` : '') + (wallStyle.textContent = data
     ? `html:root:root body{background:linear-gradient(rgba(5,10,5,.25),rgba(5,10,5,.45)),url("${data}") center/cover fixed!important}` : '');
   wallpaper(read(WALL));
+  document.documentElement.dataset.preset = read('preset') || '';
 
   // The Settings window: replace the "coming soon" background choice.
   $('nv-set').addEventListener('click', () => setTimeout(() => {
     const label = [...$('mbody').querySelectorAll('label.look')].find(l => l.textContent.startsWith('Background'));
     if (!label) return;
-    label.innerHTML = 'Background<input type="file" accept="image/*"><button type="button">Use theme default</button><small role="status"></small>';
+    label.innerHTML = 'Background<select><option value="">Grey (default)</option><option value="forest">Forest</option></select><input type="file" accept="image/*"><button type="button">Remove my image</button><small role="status"></small>';
     const [input, reset] = label.querySelectorAll('input,button'), msg = label.querySelector('small');
+    const preset = label.querySelector('select');
+    preset.value = document.documentElement.dataset.preset || '';
+    preset.onchange = () => {
+      reset.onclick();
+      document.documentElement.dataset.preset = preset.value;
+      store('preset', preset.value);
+    };
     input.onchange = async () => {
       if (!input.files[0]) return;
       try {

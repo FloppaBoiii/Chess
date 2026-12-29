@@ -29,7 +29,7 @@
   const go = h => { sheet.hidden = true; location.hash = h; };
   const on = (box, sel, run) => box.querySelectorAll(sel).forEach(e => e.onclick = () => run(e));
   const row = (act, label, soon) => `<button class="ph-row" data-a="${act}"${soon ? ' disabled' : ''}><span>${ic(ICONS[label])}${label}</span><small>${soon ? 'Soon' : '›'}</small></button>`;
-  const head = title => `<header><h1>${title}</h1><button class="ph-av">${esc(name()[0].toUpperCase())}</button></header>`;
+  const head = title => `<header><h1>${title}</h1><button class="ph-av" aria-label="Profile"${window.myProfile().pic ? ` style="background-image:url('${esc(window.myProfile().pic)}')"` : ''}>${window.myProfile().pic ? '' : esc(name()[0].toUpperCase())}</button></header>`;
   const soon = text => `<div class="ph-card ph-soon">${text}<br><small>Coming soon</small></div>`;
   const queue = tc => { sheet.hidden = true; window.closeLobby(); cpu = 'b'; findMatch(tc); };
   const local = () => { sheet.hidden = true; window.closeLobby(); leaveOnline(); skipCine(); bot = false; init(); };
@@ -49,7 +49,7 @@
     root.innerHTML = head(`<span class="hi">${hi}, ${esc(name())}</span>`) +
       `<div class="ph-tiles">${[['Bullet', 'bullet', 60], ['Blitz', 'blitz', 300], ['Rapid', 'rapid', 600]].map(t => `<button data-tc="${t[2]}">${t[0]}<b>${ic(t[1])}</b>${t[2] / 60} min</button>`).join('')}</div>
       <h2>Friends<a href="#social">More ›</a></h2><div class="ph-scroll">${friends.map(f => `<button class="ph-friend" data-f="${f.code}">${esc(f.name)}<small>${f.online ? 'Online · tap to challenge' : 'Offline'}</small></button>`).join('') || (data ? '<a class="ph-friend" href="#social">Add a friend</a>' : bones(2, 'ph-friend'))}</div>
-      <h2>Open tournaments</h2>${soon('Tournaments')}<h2>Blog</h2><div class="ph-card"><b>Classic pieces are here</b><p>Classic is now the default set. You can switch back any time in Settings, under Chess pieces. You can also pick your own board colours there.</p></div>
+      <h2>Open tournaments</h2>${soon('Tournaments')}<h2>Blog</h2><div class="ph-card"><b>A new look</b><p>The main theme is now dark grey, with glass that picks up the colour behind it. Miss the green? Pick Forest in Settings, under Background. Friends and Profile are redesigned too.</p></div><div class="ph-card"><b>Classic pieces are here</b><p>Classic is now the default set. You can switch back any time in Settings, under Chess pieces. You can also pick your own board colours there.</p></div>
       <h2>Recent games<a href="#history">More ›</a></h2><div class="ph-card">${games.map((g, i) => {
         const r = g.result === '*' ? ['…', ''] : g.result[1] === '/' ? ['Draw', ''] : !g.me ? [g.result, ''] : (g.result === '1-0') === (g.me === 'w') ? ['Won', 'win'] : ['Lost', 'loss'];
         return `<button class="ph-row" data-g="${i}"><span>${esc(g.mode === 'cpu' ? (g.vsMe ? 'FloppaBoii ' + (g.meElo || 1500) : 'Stockfish ' + g.elo) : g.mode === '2p' ? '2 players' : g.opp || 'Online opponent')}<small>${ago(g.updated || g.started)}</small></span><em class="${r[1]}">${r[0]}</em></button>`;
@@ -259,7 +259,7 @@
     document.querySelectorAll('#side [id^=tab-]').forEach(b => b.classList.toggle('on', b.id === 'tab-' + next));
     if (next) { root.scrollTop = 0; PAGES[next](); }
   }
-  root.addEventListener('click', e => { if (e.target.closest('.ph-av')) account(); });
+  root.addEventListener('click', e => { if (e.target.closest('.ph-av')) location.hash = 'profile'; });
   fab.onclick = playSheet;
   sheet.addEventListener('click', e => { e.stopPropagation(); if (e.target === sheet) sheet.hidden = true; });
   addEventListener('hashchange', () => { sheet.hidden = true; route(); });
